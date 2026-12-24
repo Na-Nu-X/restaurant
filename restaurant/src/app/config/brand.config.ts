@@ -36,8 +36,8 @@ export interface BrandConfig {
 
   contact:{
     email:string,
-    phone:string,        // Machine Format Used In `tel:` Links (e.g. "+421940322633")
-    phoneDisplay:string  // Human Readable Format (e.g. "+421 940 322 633")
+    phone:string,        // Machine Format Used In `tel:` Links (e.g. "+421000123456")
+    phoneDisplay:string  // Human Readable Format (e.g. "+421 000 123 456")
   }
 
   address:{
@@ -85,8 +85,8 @@ export const BRAND:BrandConfig = {
 
   contact: {
     email: "behulpatrik@gmail.com",
-    phone: "+421940322633",
-    phoneDisplay: "+421 940 322 633"
+    phone: "+421000123456",
+    phoneDisplay: "+421 000 123 456"
   },
 
   address: {
