@@ -7,12 +7,20 @@
             <p class="hero__subtitle">{{ subtitle }}</p>
 
             <div class="hero__actions">
-                <a class="btn btn--primary btn--lg" [href]="'/#' + sections.menu" (click)="go(sections.menu, $event)">
+                <a 
+                    class="btn btn--primary btn--lg" 
+                    [href]="'/#' + sections.menu" 
+                    (click)="go(sections.menu, $event)"
+                >
                     {{ primary_label() }}
                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </a>
 
-                <a class="btn btn--secondary btn--lg" [href]="'/#' + sections.contact" (click)="go(sections.contact, $event)">
+                <a 
+                    class="btn btn--secondary btn--lg" 
+                    [href]="'/#' + sections.contact" 
+                    (click)="go(sections.contact, $event)"
+                >
                     Rezervovať stôl
                 </a>
             </div>
@@ -34,11 +42,13 @@
                 @if(hero.imageSmall) {
                     <source media="(max-width: 767px)" [attr.srcset]="hero.imageSmall">
                 }
+
                 <img class="hero__image" [src]="hero.image" [alt]="hero.imageAlt" width="1000" height="1208" fetchpriority="high">
             </picture>
 
             <a class="hero__card" [href]="'tel:' + brand.contact.phone">
                 <span class="hero__card-icon" aria-hidden="true"><i class="fa-solid fa-phone"></i></span>
+                
                 <span class="hero__card-text">
                     <small>Objednávky telefonicky</small>
                     <strong>{{ brand.contact.phoneDisplay }}</strong>

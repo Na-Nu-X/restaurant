@@ -6,10 +6,15 @@
     (cancel)="onCancel($event)"
 >
     <div class="drawer__panel">
-        <!-- Header -->
         <header class="drawer__header">
             @if(step() === "details") {
-                <button type="button" class="icon-btn" aria-label="Späť do košíka" [disabled]="submitting()" (click)="backToCart()">
+                <button 
+                    type="button" 
+                    class="icon-btn" 
+                    aria-label="Späť do košíka" 
+                    [disabled]="submitting()" 
+                    (click)="backToCart()"
+                >
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 </button>
             }
@@ -19,26 +24,45 @@
                 @if(step() === "cart" && count() > 0) { <span class="drawer__count">({{ count() }})</span> }
             </h2>
 
-            <button type="button" class="icon-btn" aria-label="Zavrieť košík" (click)="close()">
+            <button 
+                type="button" 
+                class="icon-btn" 
+                aria-label="Zavrieť košík" 
+                (click)="close()"
+            >
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
         </header>
 
         @if(items().length > 0) {
-            <ol class="steps" role="list" aria-label="Kroky objednávky">
-                <li class="steps__item" [class.is-active]="step() === 'cart'" [class.is-done]="step() === 'details'" [attr.aria-current]="step() === 'cart' ? 'step' : null">
+            <ol 
+                class="steps" 
+                role="list" 
+                aria-label="Kroky objednávky"
+            >
+                <li 
+                    class="steps__item" 
+                    [class.is-active]="step() === 'cart'" 
+                    [class.is-done]="step() === 'details'" 
+                    [attr.aria-current]="step() === 'cart' ? 'step' : null"
+                >
                     <span class="steps__number" aria-hidden="true">@if(step() === "details") { <i class="fa-solid fa-check"></i> } @else { 1 }</span>
                     Košík
                 </li>
+
                 <li class="steps__line" aria-hidden="true"></li>
-                <li class="steps__item" [class.is-active]="step() === 'details'" [attr.aria-current]="step() === 'details' ? 'step' : null">
+
+                <li 
+                    class="steps__item" 
+                    [class.is-active]="step() === 'details'" 
+                    [attr.aria-current]="step() === 'details' ? 'step' : null"
+                >
                     <span class="steps__number" aria-hidden="true">2</span>
                     Doručenie a platba
                 </li>
             </ol>
         }
 
-        <!-- Body -->
         <div class="drawer__body">
             @if(last_removed(); as removed) {
                 <p class="notice notice--neutral" role="status">
@@ -90,7 +114,9 @@
                                         <button type="button" class="qty__button" [attr.aria-label]="'Odstrániť ' + item.title" (click)="remove(item)">
                                             <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
                                         </button>
-                                    } @else {
+                                    } 
+                                    
+                                    @else {
                                         <button type="button" class="qty__button" aria-label="Menej" (click)="changeQuantity(item, -1)">
                                             <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                         </button>
@@ -107,19 +133,21 @@
                     }
                 </ul>
 
-                <!-- Coupon -->
                 <div class="coupon">
                     @if(coupon(); as applied) {
                         <div class="coupon__applied">
                             <span class="badge badge--success"><i class="fa-solid fa-tag" aria-hidden="true"></i> {{ applied.code }} · −{{ applied.discount_percent }} %</span>
                             <button type="button" class="btn btn--ghost btn--sm" (click)="removeCoupon()">Odstrániť</button>
                         </div>
-                    } @else {
+                    } 
+                    
+                    @else {
                         <details class="coupon__toggle" [open]="!!coupon_message()">
                             <summary><i class="fa-solid fa-tag" aria-hidden="true"></i> Máte zľavový kupón?</summary>
 
                             <form class="coupon__form" (submit)="$event.preventDefault(); applyCoupon()">
                                 <label class="visually-hidden" for="coupon-code">Zľavový kupón</label>
+
                                 <input
                                     id="coupon-code"
                                     class="input"
@@ -132,6 +160,7 @@
                                     [value]="coupon_input()"
                                     (input)="coupon_input.set($any($event.target).value)"
                                 >
+
                                 <button type="submit" class="btn btn--secondary" [disabled]="!coupon_input().trim() || coupon_loading()">
                                     {{ coupon_loading() ? "Overujem..." : "Uplatniť" }}
                                 </button>
@@ -147,71 +176,162 @@
 
             @else {
                 <form id="checkout-form" class="checkout" novalidate (submit)="$event.preventDefault(); submit()">
-                    <!-- Delivery -->
                     <fieldset class="checkout__section">
                         <legend class="checkout__legend">Kam vám to prinesieme?</legend>
 
                         <div class="checkout__row">
                             <div class="field">
                                 <label class="field__label" for="checkout-first_name">Meno</label>
-                                <input id="checkout-first_name" class="input" type="text" autocomplete="given-name" maxlength="20" required
-                                    [class.invalid]="fieldError('first_name')" [attr.aria-invalid]="!!fieldError('first_name')" aria-describedby="error-first_name"
-                                    [value]="customer().first_name" (input)="updateField('first_name', $any($event.target).value)" (blur)="touch('first_name')">
-                                @if(fieldError("first_name"); as error) { <span id="error-first_name" class="field__error">{{ error }}</span> }
+
+                                <input 
+                                    id="checkout-first_name" 
+                                    class="input" 
+                                    type="text" 
+                                    autocomplete="given-name" 
+                                    maxlength="20" 
+                                    required
+                                    [class.invalid]="fieldError('first_name')" 
+                                    [attr.aria-invalid]="!!fieldError('first_name')" 
+                                    aria-describedby="error-first_name"
+                                    [value]="customer().first_name" 
+                                    (input)="updateField('first_name', $any($event.target).value)" 
+                                    (blur)="touch('first_name')"
+                                >
+
+                                @if(fieldError("first_name"); as error) { 
+                                    <span id="error-first_name" class="field__error">{{ error }}</span> 
+                                }
                             </div>
 
                             <div class="field">
                                 <label class="field__label" for="checkout-last_name">Priezvisko</label>
-                                <input id="checkout-last_name" class="input" type="text" autocomplete="family-name" maxlength="50" required
-                                    [class.invalid]="fieldError('last_name')" [attr.aria-invalid]="!!fieldError('last_name')" aria-describedby="error-last_name"
-                                    [value]="customer().last_name" (input)="updateField('last_name', $any($event.target).value)" (blur)="touch('last_name')">
-                                @if(fieldError("last_name"); as error) { <span id="error-last_name" class="field__error">{{ error }}</span> }
+
+                                <input 
+                                    id="checkout-last_name" 
+                                    class="input" 
+                                    type="text" 
+                                    autocomplete="family-name" 
+                                    maxlength="50" 
+                                    required
+                                    [class.invalid]="fieldError('last_name')" 
+                                    [attr.aria-invalid]="!!fieldError('last_name')" 
+                                    aria-describedby="error-last_name"
+                                    [value]="customer().last_name" 
+                                    (input)="updateField('last_name', $any($event.target).value)" 
+                                    (blur)="touch('last_name')"
+                                >
+
+                                @if(fieldError("last_name"); as error) { 
+                                    <span id="error-last_name" class="field__error">{{ error }}</span> 
+                                }
                             </div>
                         </div>
 
                         <div class="field">
                             <label class="field__label" for="checkout-phone_number">Telefón</label>
-                            <input id="checkout-phone_number" class="input" type="tel" autocomplete="tel" inputmode="tel" maxlength="50" required placeholder="+421 900 123 456"
-                                [class.invalid]="fieldError('phone_number')" [attr.aria-invalid]="!!fieldError('phone_number')" aria-describedby="hint-phone error-phone_number"
-                                [value]="customer().phone_number" (input)="updateField('phone_number', $any($event.target).value)" (blur)="touch('phone_number')">
+
+                            <input 
+                                id="checkout-phone_number" 
+                                class="input" 
+                                type="tel" 
+                                autocomplete="tel" 
+                                inputmode="tel" 
+                                maxlength="50" 
+                                required 
+                                placeholder="+421 900 123 456"
+                                [class.invalid]="fieldError('phone_number')" 
+                                [attr.aria-invalid]="!!fieldError('phone_number')" 
+                                aria-describedby="hint-phone error-phone_number"
+                                [value]="customer().phone_number" 
+                                (input)="updateField('phone_number', $any($event.target).value)" 
+                                (blur)="touch('phone_number')"
+                            >
+
                             @if(fieldError("phone_number"); as error) {
                                 <span id="error-phone_number" class="field__error">{{ error }}</span>
-                            } @else {
+                            } 
+                            
+                            @else {
                                 <span id="hint-phone" class="field__hint">Kuriér vám zavolá, ak nenájde adresu.</span>
                             }
                         </div>
 
                         <div class="field">
                             <label class="field__label" for="checkout-address">Ulica a číslo domu</label>
-                            <input id="checkout-address" class="input" type="text" autocomplete="street-address" maxlength="100" required
-                                [class.invalid]="fieldError('address')" [attr.aria-invalid]="!!fieldError('address')" aria-describedby="error-address"
-                                [value]="customer().address" (input)="updateField('address', $any($event.target).value)" (blur)="touch('address')">
-                            @if(fieldError("address"); as error) { <span id="error-address" class="field__error">{{ error }}</span> }
+
+                            <input 
+                                id="checkout-address" 
+                                class="input" 
+                                type="text" 
+                                autocomplete="street-address" 
+                                maxlength="100" 
+                                required
+                                [class.invalid]="fieldError('address')" 
+                                [attr.aria-invalid]="!!fieldError('address')" 
+                                aria-describedby="error-address"
+                                [value]="customer().address" 
+                                (input)="updateField('address', $any($event.target).value)" 
+                                (blur)="touch('address')"
+                            >
+
+                            @if(fieldError("address"); as error) { 
+                                <span id="error-address" class="field__error">{{ error }}</span> 
+                            }
                         </div>
 
                         <div class="field">
                             <label class="field__label" for="checkout-city">Mesto</label>
-                            <input id="checkout-city" class="input" type="text" autocomplete="address-level2" maxlength="50" required
-                                [class.invalid]="fieldError('city')" [attr.aria-invalid]="!!fieldError('city')" aria-describedby="error-city"
-                                [value]="customer().city" (input)="updateField('city', $any($event.target).value)" (blur)="touch('city')">
-                            @if(fieldError("city"); as error) { <span id="error-city" class="field__error">{{ error }}</span> }
+
+                            <input 
+                                id="checkout-city" 
+                                class="input" 
+                                type="text" 
+                                autocomplete="address-level2" 
+                                maxlength="50" 
+                                required
+                                [class.invalid]="fieldError('city')" 
+                                [attr.aria-invalid]="!!fieldError('city')" 
+                                aria-describedby="error-city"
+                                [value]="customer().city" 
+                                (input)="updateField('city', $any($event.target).value)" 
+                                (blur)="touch('city')"
+                            >
+
+                            @if(fieldError("city"); as error) { 
+                                <span id="error-city" class="field__error">{{ error }}</span> 
+                            }
                         </div>
 
                         <div class="field">
                             <label class="field__label" for="checkout-message">Poznámka <span class="field__optional">(nepovinné)</span></label>
-                            <textarea id="checkout-message" class="input" rows="2" maxlength="100" placeholder="Napr. poschodie, zvonček, bez príboru..."
-                                [value]="customer().message ?? ''" (input)="updateField('message', $any($event.target).value)"></textarea>
+
+                            <textarea 
+                                id="checkout-message" 
+                                class="input" 
+                                rows="2" 
+                                maxlength="100" 
+                                placeholder="Napr. poschodie, zvonček, bez príboru..."
+                                [value]="customer().message ?? ''" 
+                                (input)="updateField('message', $any($event.target).value)">
+                            </textarea>
                         </div>
                     </fieldset>
 
-                    <!-- Payment -->
                     <fieldset class="checkout__section">
                         <legend class="checkout__legend">Spôsob platby</legend>
 
                         <div class="pay-options">
                             <label class="pay-option" [class.is-selected]="payment_method() === 'card'">
-                                <input type="radio" name="payment" value="card" [checked]="payment_method() === 'card'" (change)="payment_method.set('card')">
+                                <input 
+                                    type="radio" 
+                                    name="payment" 
+                                    value="card" 
+                                    [checked]="payment_method() === 'card'" 
+                                    (change)="payment_method.set('card')"
+                                >
+
                                 <i class="fa-regular fa-credit-card pay-option__icon" aria-hidden="true"></i>
+
                                 <span class="pay-option__text">
                                     <strong>Kartou online</strong>
                                     <small>Bezpečná platba cez Stripe</small>
@@ -219,8 +339,16 @@
                             </label>
 
                             <label class="pay-option" [class.is-selected]="payment_method() === 'cash'">
-                                <input type="radio" name="payment" value="cash" [checked]="payment_method() === 'cash'" (change)="payment_method.set('cash')">
+                                <input 
+                                    type="radio" 
+                                    name="payment" 
+                                    value="cash" 
+                                    [checked]="payment_method() === 'cash'" 
+                                    (change)="payment_method.set('cash')"
+                                >
+
                                 <i class="fa-solid fa-money-bill-wave pay-option__icon" aria-hidden="true"></i>
+
                                 <span class="pay-option__text">
                                     <strong>Na dobierku</strong>
                                     <small>Platíte pri prevzatí</small>
@@ -234,7 +362,13 @@
 
                                 <div class="tip__options">
                                     @for(option of tip_options; track option) {
-                                        <button type="button" class="chip" [class.is-active]="tip_percent() === option" [attr.aria-pressed]="tip_percent() === option" (click)="tip_percent.set(option)">
+                                        <button 
+                                            type="button" 
+                                            class="chip" 
+                                            [class.is-active]="tip_percent() === option" 
+                                            [attr.aria-pressed]="tip_percent() === option" 
+                                            (click)="tip_percent.set(option)"
+                                        >
                                             {{ option === 0 ? "Bez prepitného" : option + " %" }}
                                         </button>
                                     }
@@ -243,7 +377,6 @@
                         }
                     </fieldset>
 
-                    <!-- Full Breakdown (The Footer Only Shows The Total To Leave Room For The Form) -->
                     <section class="checkout__section" aria-labelledby="summary-title">
                         <h3 id="summary-title" class="checkout__legend">Zhrnutie</h3>
 
@@ -279,7 +412,6 @@
             }
         </div>
 
-        <!-- Footer: Summary + Main Action -->
         @if(items().length > 0) {
             <footer class="drawer__footer">
                 <dl class="summary">
@@ -296,12 +428,16 @@
                         <span>Pokračovať</span>
                         <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </button>
-                } @else {
+                } 
+                
+                @else {
                     <button type="submit" form="checkout-form" class="btn btn--primary btn--lg btn--block drawer__cta" [disabled]="submitting() || is_closed()">
                         @if(submitting()) {
                             <span class="spinner" aria-hidden="true"></span>
                             <span>{{ payment_method() === "card" ? "Presmerúvam na platbu..." : "Odosielam objednávku..." }}</span>
-                        } @else {
+                        } 
+                        
+                        @else {
                             <span>{{ submit_label() }}</span>
                             <span>{{ totals().total | price }}</span>
                         }

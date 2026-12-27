@@ -10,167 +10,168 @@ import {
   output,
   signal,
   untracked,
-  viewChild
+  viewChild,
 } from "@angular/core"
 
 import { DecimalPipe } from "@angular/common"
-
 import { BRAND } from "../config/brand.config"
 import { PricePipe } from "../shared/price.pipe"
+
 import type { CartItem, ModifierGroup, ModifierItem } from "../services/cart"
+import type { InputSignal, OutputEmitterRef, Signal, WritableSignal } from "@angular/core"
 
 export interface DishSelection {
-  dish:CartItem,
-  modifiers:ModifierItem[],
-  quantity:number
+    dish:CartItem,
+    modifiers:ModifierItem[],
+    quantity:number
 }
 
-const MAX_QUANTITY:number = 20
+const MAX_QUANTITY:number = 20 // Defines The Maximum Quantity
 
-// Detail Panel Of One Dish: Photo, Description, Allergens, Options, Quantity, "Add To Cart"
-// Bottom Sheet On Phones, Centered Dialog From 768px Up
 @Component({
-  selector: "app-dish-detail",
-  imports: [PricePipe, DecimalPipe],
-  templateUrl: "./dish-detail.html",
-  styleUrl: "./dish-detail.scss",
+    selector: "app-dish-detail",
+    imports: [PricePipe, DecimalPipe],
+    templateUrl: "./dish-detail.html",
+    styleUrl: "./dish-detail.scss"
 })
 export class DishDetail {
-  private document:Document = inject(DOCUMENT)
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog")
+    private document:Document = inject(DOCUMENT) // Gets The Document
+    private dialog:Signal<ElementRef<HTMLDialogElement>> = viewChild.required<ElementRef<HTMLDialogElement>>("dialog") // Gets The Dialog
 
-  readonly dish = input<CartItem|null>(null) // Dish To Show (null = Closed)
+    readonly dish:InputSignal<CartItem|null> = input<CartItem|null>(null) // Stores The Dish
 
-  readonly closed = output<void>()
-  readonly confirmed = output<DishSelection>()
+    readonly closed:OutputEmitterRef<void> = output<void>() // Gets The Closed State
+    readonly confirmed:OutputEmitterRef<DishSelection> = output<DishSelection>() // Gets The Confirmed State
 
-  readonly locale:string = BRAND.locale
-  readonly max_quantity:number = MAX_QUANTITY
+    readonly locale:string = BRAND.locale // Gets The Locale
+    readonly max_quantity:number = MAX_QUANTITY // Gets The Maximum Quantity
 
-  readonly selections = signal<Record<number, number[]>>({}) // Selected Option IDs Per Group ID
-  readonly quantity = signal<number>(1)
-  readonly show_errors = signal<boolean>(false) // Highlights Missing Required Groups After An Add Attempt
+    readonly selections:WritableSignal<Record<number, number[]>> = signal<Record<number, number[]>>({}) // Gets The Selections
+    readonly quantity:WritableSignal<number> = signal<number>(1) // Gets The Quantity
+    readonly show_errors:WritableSignal<boolean> = signal<boolean>(false) // Stores The Information If There Are Any Errors To Show
 
-  readonly groups = computed<ModifierGroup[]>(() => this.dish()?.modifier_groups ?? [])
+    readonly groups:Signal<ModifierGroup[]> = computed<ModifierGroup[]>(() => this.dish()?.modifier_groups ?? []) // Gets The Groups
 
-  // All Selected Options In The Order Of The Groups
-  readonly selected_items = computed<ModifierItem[]>(() => {
-    const selections = this.selections()
-    return this.groups().flatMap(group => group.items.filter(item => selections[group.id]?.includes(item.id)))
-  })
-
-  readonly unit_price = computed<number>(() => (this.dish()?.price ?? 0) + this.selected_items().reduce((sum, item) => sum + item.extra_price, 0))
-  readonly total_price = computed<number>(() => this.unit_price() * this.quantity())
-
-  // Required Groups Without Any Selection
-  readonly missing_groups = computed<ModifierGroup[]>(() => {
-    const selections = this.selections()
-    return this.groups().filter(group => group.is_required && !(selections[group.id]?.length))
-  })
-
-  constructor() {
-    // Opens / Closes The Native Dialog When The Input Changes And Resets The Form For Every Dish
-    effect(() => {
-      const dish = this.dish()
-      const dialog:HTMLDialogElement = this.dialog().nativeElement
-
-      untracked(() => {
-        if(dish) {
-          this.selections.set({})
-          this.quantity.set(1)
-          this.show_errors.set(false)
-
-          if(!dialog.open) dialog.showModal() // The Panel Content Is Re-Created For Every Dish, So It Always Starts At The Top
-        }
-
-        else if(dialog.open) {
-          dialog.close()
-        }
-
-        this.document.documentElement.classList.toggle("is-scroll-locked", !!dish)
-      })
+    // Gets The Selected Items
+    readonly selected_items:Signal<ModifierItem[]> = computed<ModifierItem[]>(() => {
+        const selections:Record<number, number[]> = this.selections() // Gets The Selections
+        return this.groups().flatMap((one_group:ModifierGroup) => one_group.items.filter((one_item:ModifierItem) => selections[one_group.id]?.includes(one_item.id)))
     })
 
-    inject(DestroyRef).onDestroy(() => this.document.documentElement.classList.remove("is-scroll-locked"))
-  }
+    readonly unit_price:Signal<number> = computed<number>(() => (this.dish()?.price ?? 0) + this.selected_items().reduce((sum:number, item:ModifierItem) => sum + item.extra_price, 0)) // Gets The Unit Price
+    readonly total_price:Signal<number> = computed<number>(() => this.unit_price() * this.quantity()) // Gets The Total Price
 
-  // Method For Check If An Option Is Selected
-  isSelected(group:ModifierGroup, item:ModifierItem):boolean {
-    return this.selections()[group.id]?.includes(item.id) ?? false
-  }
-
-  // Method For Select / Unselect An Option
-  // Single Choice: Picks The Option (An Optional Group Can Be Cleared By Picking The Same Option Again)
-  // Multiple Choice: Toggles The Option
-  toggle(group:ModifierGroup, item:ModifierItem):void {
-    this.selections.update(selections => {
-      const current:number[] = selections[group.id] ?? []
-      let next:number[]
-
-      if(group.is_multiple_choice) {
-        next = current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id]
-      }
-
-      else {
-        next = current.includes(item.id) && !group.is_required ? [] : [item.id]
-      }
-
-      return { ...selections, [group.id]: next }
+    // Gets The Missing Groups
+    readonly missing_groups:Signal<ModifierGroup[]> = computed<ModifierGroup[]>(() => {
+        const selections:Record<number, number[]> = this.selections() // Gets The Selections
+        return this.groups().filter(group => group.is_required && !(selections[group.id]?.length))
     })
-  }
 
-  // Method For Check If A Group Should Show Its "Required" Error
-  isMissing(group:ModifierGroup):boolean {
-    return this.show_errors() && this.missing_groups().some(missing => missing.id === group.id)
-  }
+    constructor() {
+        effect(() => {
+            const dish:CartItem|null = this.dish() // Gets The Dish
+            const dialog:HTMLDialogElement = this.dialog().nativeElement // Gets The Dialog
 
-  // Method For Change The Quantity
-  changeQuantity(delta:number):void {
-    this.quantity.update(quantity => Math.min(MAX_QUANTITY, Math.max(1, quantity + delta)))
-  }
+            untracked(() => {
+                if(dish) {
+                    this.selections.set({}) // Sets The Selections
+                    this.quantity.set(1) // Sets The Quantity
+                    this.show_errors.set(false) // Sets The Information That There Aren't Any Errors To Show
 
-  // Method For Add The Dish With The Chosen Options To The Cart
-  confirm():void {
-    const dish = this.dish()
-    if(!dish) return
+                    if(!dialog.open) dialog.showModal() // Shows The Dialog
+                }
 
-    const missing:ModifierGroup[] = this.missing_groups()
+                else if(dialog.open) {
+                    dialog.close() // Closes The Dialog
+                }
 
-    if(missing.length > 0) {
-      this.show_errors.set(true)
+                this.document.documentElement.classList.toggle("is-scroll-locked", !!dish)
+            })
+        })
 
-      // Scrolls To The First Group That Still Needs A Choice
-      this.document.getElementById(this.groupId(missing[0]))?.scrollIntoView({ behavior: "smooth", block: "center" })
-      return
+        inject(DestroyRef).onDestroy(() => this.document.documentElement.classList.remove("is-scroll-locked"))
     }
 
-    this.confirmed.emit({ dish, modifiers: this.selected_items(), quantity: this.quantity() })
-  }
+    // Method For Check If An Option Is Selected
+    isSelected(group:ModifierGroup, item:ModifierItem):boolean {
+        return this.selections()[group.id]?.includes(item.id) ?? false
+    }
 
-  // Method For Close The Panel (Close Button, Backdrop Click, Escape Key)
-  close():void {
-    this.closed.emit()
-  }
+    // Method For Toggle The Option
+    toggle(group:ModifierGroup, item:ModifierItem):void {
+        this.selections.update((selections:Record<number, number[]>) => {
+            const current:number[] = selections[group.id] ?? [] // Gets The Current Selection
+            let next:number[] // Stores The Next Selection
 
-  // Closes The Dialog When Clicking The Backdrop (The Dialog Element Itself, Outside The Panel)
-  onDialogClick(event:MouseEvent):void {
-    if(event.target === this.dialog().nativeElement) this.close()
-  }
+            if(group.is_multiple_choice) {
+                next = current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id] // Sets The Next Selection
+            }
 
-  // Native "cancel" Event (Escape Key): Let The Parent Close It So The State Stays In Sync
-  onCancel(event:Event):void {
-    event.preventDefault()
-    this.close()
-  }
+            else {
+                next = current.includes(item.id) && !group.is_required ? [] : [item.id] // Sets The Next Selection
+            }
 
-  // Method For Get The DOM ID Of A Group (For Labels And Scrolling)
-  groupId(group:ModifierGroup):string {
-    return `modifier-group-${group.id}`
-  }
+            return { 
+                ...selections, 
+                [group.id]: next 
+            }
+        })
+    }
 
-  // Method For Describe The Rules Of A Group (e.g. "Povinné · vyberte 1")
-  groupHint(group:ModifierGroup):string {
-    const rule:string = group.is_multiple_choice ? "vyberte ľubovoľne" : "vyberte 1"
-    return group.is_required ? `Povinné · ${rule}` : `Voliteľné · ${rule}`
-  }
+    // Method For Check If A Group Should Show Its "Required" Error
+    isMissing(group:ModifierGroup):boolean {
+        return this.show_errors() && this.missing_groups().some((missing:ModifierGroup) => missing.id === group.id)
+    }
+
+    // Method For Change The Quantity
+    changeQuantity(delta:number):void {
+        this.quantity.update((quantity:number) => Math.min(MAX_QUANTITY, Math.max(1, quantity + delta))) // Updates The Quantity
+    }
+
+    // Method For Add The Dish With The Chosen Options To The Cart
+    confirm():void {
+        const dish:CartItem|null = this.dish() // Gets The Dish
+        if(!dish) return
+
+        const missing:ModifierGroup[] = this.missing_groups() // Gets The Missing Groups
+
+        if(missing.length > 0) {
+            this.show_errors.set(true) // Sets The Information That There Are Any Errors To Show
+            this.document.getElementById(this.groupId(missing[0]))?.scrollIntoView({ behavior: "smooth", block: "center" }) // Scrolls To The First Group That Still Needs A Choice
+            return
+        }
+
+        this.confirmed.emit({ 
+            dish, 
+            modifiers: this.selected_items(), 
+            quantity: this.quantity() 
+        })
+    }
+
+    // Method For Close The Dialog
+    close():void {
+        this.closed.emit() // Sets The Closed State
+    }
+
+    // On Dialog Click Event
+    onDialogClick(event:MouseEvent):void {
+        if(event.target === this.dialog().nativeElement) this.close() // Closes The Dialog
+    }
+
+    // On Cancel Event
+    onCancel(event:Event):void {
+        event.preventDefault() // Prevents The Default Behaviour
+        this.close() // Closes The Dialog
+    }
+
+    // Method For Get The Group ID
+    groupId(group:ModifierGroup):string {
+        return `modifier-group-${group.id}`
+    }
+
+    // Method For Get The Group Hint
+    groupHint(group:ModifierGroup):string {
+        const rule:string = group.is_multiple_choice ? "vyberte ľubovoľne" : "vyberte 1" // Gets The Rule
+        return group.is_required ? `Povinné · ${rule}` : `Voliteľné · ${rule}`
+    }
 }

@@ -13,7 +13,6 @@ import {
 
 import { HttpErrorResponse } from "@angular/common/http"
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop"
-
 import { BRAND } from "../config/brand.config"
 import { Cart, CartItem, MAX_LINE_QUANTITY, calculateTotals } from "../services/cart"
 import { Customer, Payment, PaymentMethod, buildOrderPayload } from "../services/payment"
@@ -21,332 +20,379 @@ import { Status } from "../services/status"
 import { PricePipe } from "../shared/price.pipe"
 import { SECTIONS, SectionScroll } from "../shared/section-scroll"
 
+import type { OrderPayload, OrderResponse } from "../services/payment"
+import type { Signal, WritableSignal } from "@angular/core"
+import type { StatusResponse } from "../services/status"
+import type { CartTotals, ModifierItem, ValidateCouponResponse } from "../services/cart"
+import type { Observable } from "rxjs"
+
 type Step = "cart" | "details"
 type CustomerField = Exclude<keyof Customer, "message">
 
-const CUSTOMER_STORAGE_KEY:string = "customer"
-const PHONE_PATTERN:RegExp = /^\+?[0-9][0-9 ()/-]{7,}$/
+const CUSTOMER_STORAGE_KEY:string = "customer" // Defines The Customer Storage Key
+const PHONE_PATTERN:RegExp = /^\+?[0-9][0-9 ()/-]{7,}$/ // Defines The Phone Pattern
 
-const EMPTY_CUSTOMER:Customer = { first_name: "", last_name: "", address: "", city: "", phone_number: "", message: null }
-
-// Validates The Delivery Form. Returns The Error Message Of Every Invalid Field
-export function validateCustomer(customer:Customer):Partial<Record<CustomerField, string>> {
-  const errors:Partial<Record<CustomerField, string>> = {}
-
-  if(!customer.first_name.trim()) errors.first_name = "Zadajte meno."
-  if(!customer.last_name.trim()) errors.last_name = "Zadajte priezvisko."
-  if(!customer.address.trim()) errors.address = "Zadajte ulicu a číslo domu."
-  if(!customer.city.trim()) errors.city = "Zadajte mesto."
-
-  if(!customer.phone_number.trim()) errors.phone_number = "Zadajte telefónne číslo."
-  else if(!PHONE_PATTERN.test(customer.phone_number.trim())) errors.phone_number = "Zadajte platné telefónne číslo, napr. +421 900 123 456."
-
-  return errors
+// Defines The Empty Customer
+const EMPTY_CUSTOMER:Customer = { 
+    first_name: "", 
+    last_name: "", 
+    address: "", 
+    city: "", 
+    phone_number: "", 
+    message: null 
 }
 
-// Cart Drawer With A Two-Step Checkout: 1) Cart, 2) Delivery Details And Payment
-// Full Screen On Phones, Side Panel From 768px Up
+// Validates The Customer
+export function validateCustomer(customer:Customer):Partial<Record<CustomerField, string>> {
+    const errors:Partial<Record<CustomerField, string>> = {} // Stores The Errors
+
+    if(!customer.first_name.trim()) errors.first_name = "Zadajte meno." // Sets The Error
+    if(!customer.last_name.trim()) errors.last_name = "Zadajte priezvisko." // Sets The Error
+    if(!customer.address.trim()) errors.address = "Zadajte ulicu a číslo domu." // Sets The Error
+    if(!customer.city.trim()) errors.city = "Zadajte mesto." // Sets The Error
+
+    if(!customer.phone_number.trim()) errors.phone_number = "Zadajte telefónne číslo." // Sets The Error
+    else if(!PHONE_PATTERN.test(customer.phone_number.trim())) errors.phone_number = "Zadajte platné telefónne číslo, napr. +421 900 123 456." // Sets The Error
+
+    return errors // Returns The Errors
+}
+
 @Component({
-  selector: "app-cart-drawer",
-  imports: [PricePipe],
-  templateUrl: "./cart-drawer.html",
-  styleUrl: "./cart-drawer.scss",
+    selector: "app-cart-drawer",
+    imports: [PricePipe],
+    templateUrl: "./cart-drawer.html",
+    styleUrl: "./cart-drawer.scss"
 })
 export class CartDrawer {
-  private cartService:Cart = inject(Cart)
-  private paymentService:Payment = inject(Payment)
-  private sectionScroll:SectionScroll = inject(SectionScroll)
-  private document:Document = inject(DOCUMENT)
-  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog")
+    private cartService:Cart = inject(Cart)
+    private paymentService:Payment = inject(Payment)
+    private sectionScroll:SectionScroll = inject(SectionScroll)
+    private document:Document = inject(DOCUMENT)
+    private dialog:Signal<ElementRef<HTMLDialogElement>> = viewChild.required<ElementRef<HTMLDialogElement>>("dialog")
 
-  readonly tip_options:number[] = BRAND.checkout.tipOptions
-  readonly max_quantity:number = MAX_LINE_QUANTITY
+    readonly tip_options:number[] = BRAND.checkout.tipOptions // Gets The Tip Options
+    readonly max_quantity:number = MAX_LINE_QUANTITY // Gets The Maximum Quantity
 
-  readonly items = this.cartService.items
-  readonly count = this.cartService.count
-  readonly status = toSignal(inject(Status).status$, { initialValue: null })
+    readonly items:WritableSignal<CartItem[]> = this.cartService.items
+    readonly count:Signal<number> = this.cartService.count
+    readonly status:Signal<StatusResponse|null> = toSignal(inject(Status).status$, { initialValue: null })
 
-  readonly is_open = signal<boolean>(false) // Drawer Visibility
-  readonly last_removed = signal<{ item:CartItem, index:number }|null>(null) // Line That Can Still Be Restored
-  private undo_timer?:ReturnType<typeof setTimeout>
-  readonly step = signal<Step>("cart")
+    readonly is_open:WritableSignal<boolean> = signal<boolean>(false) // Drawer Visibility
 
-  // Coupon
-  readonly coupon_input = signal<string>("")
-  readonly coupon = signal<{ code:string, discount_percent:number }|null>(null)
-  readonly coupon_message = signal<{ text:string, tone:"success"|"error" }|null>(null)
-  readonly coupon_loading = signal<boolean>(false)
+    // Stores The Last Removed Item
+    readonly last_removed:WritableSignal<{
+        item:CartItem,
+        index:number
+    }|null> = signal<{ item:CartItem, index:number }|null>(null)
 
-  // Delivery And Payment
-  readonly customer = signal<Customer>({ ...EMPTY_CUSTOMER })
-  readonly touched = signal<Set<CustomerField>>(new Set())
-  readonly submitted = signal<boolean>(false) // Shows All Errors After The First Submit Attempt
-  readonly payment_method = signal<PaymentMethod>("card")
-  readonly tip_percent = signal<number>(BRAND.checkout.defaultTipPercent)
-  readonly submitting = signal<boolean>(false)
-  readonly server_error = signal<string|null>(null)
+    private undo_timer?:ReturnType<typeof setTimeout>
+    readonly step:WritableSignal<Step> = signal<Step>("cart")
 
-  readonly errors = computed(() => validateCustomer(this.customer()))
-  readonly is_form_valid = computed<boolean>(() => Object.keys(this.errors()).length === 0)
+    readonly coupon_input:WritableSignal<string> = signal<string>("") // Gets The Coupon Input
 
-  // Tip Is Only Offered For Card Payments, And Only Chosen In The Second Step
-  readonly effective_tip = computed<number>(() => this.step() === "details" && this.payment_method() === "card" ? this.tip_percent() : 0)
-  readonly totals = computed(() => calculateTotals(this.items(), this.coupon()?.discount_percent ?? 0, this.effective_tip()))
+    // Gets The Coupon
+    readonly coupon:WritableSignal<{
+        code:string,
+        discount_percent:number
+    }|null> = signal<{ code:string, discount_percent:number }|null>(null)
 
-  // Orders Are Accepted Only When Open (Unknown Status Is Left To The Back-End)
-  readonly is_closed = computed<boolean>(() => {
-    const status = this.status()
-    return !!status?.success && !status.is_open
-  })
+    // Gets The Coupon Message
+    readonly coupon_message:WritableSignal<{
+        text:string,
+        tone:"success"|"error"
+    }|null> = signal<{ text:string, tone:"success"|"error" }|null>(null)
 
-  readonly closed_message = computed<string>(() => {
-    const status = this.status()
-    if(status?.next_open) return `Momentálne máme zatvorené. Objednávky prijímame od ${status.next_open}.`
-    return "Momentálne máme zatvorené. Košík si ponecháme, objednávku dokončíte, keď otvoríme."
-  })
+    readonly coupon_loading:WritableSignal<boolean> = signal<boolean>(false) // Stores The Information If The Coupon Is Loading
 
-  readonly submit_label = computed<string>(() => this.payment_method() === "card" ? "Zaplatiť kartou" : "Objednať na dobierku")
+    readonly customer:WritableSignal<Customer> = signal<Customer>({ ...EMPTY_CUSTOMER }) // Gets The Customer
+    readonly touched:WritableSignal<Set<CustomerField>> = signal<Set<CustomerField>>(new Set()) // Gets The Touched
+    readonly submitted:WritableSignal<boolean> = signal<boolean>(false) // Stores The Information If It Is Submitted
+    readonly payment_method:WritableSignal<PaymentMethod> = signal<PaymentMethod>("card") // Gets The Payment Method
+    readonly tip_percent:WritableSignal<number> = signal<number>(BRAND.checkout.defaultTipPercent) // Gets The Tip Percent
+    readonly submitting:WritableSignal<boolean> = signal<boolean>(false) // Stores The Information If It Is Submitting
+    readonly server_error:WritableSignal<string|null> = signal<string|null>(null) // Gets The Server Error
 
-  constructor() {
-    // Opens Whenever Another Component Asks For It (e.g. The Header Button)
-    this.cartService.open_requests$.pipe(takeUntilDestroyed()).subscribe(() => this.open())
+    readonly errors:Signal<Partial<Record<CustomerField, string>>> = computed(() => validateCustomer(this.customer())) // Gets The Errors
+    readonly is_form_valid:Signal<boolean> = computed<boolean>(() => Object.keys(this.errors()).length === 0) // Checks If The Form Is Valid
 
-    // Syncs The Native Dialog And The Page Scroll Lock With `is_open`
-    effect(() => {
-      const is_open:boolean = this.is_open()
-      const dialog:HTMLDialogElement = this.dialog().nativeElement
+    readonly effective_tip:Signal<number> = computed<number>(() => this.step() === "details" && this.payment_method() === "card" ? this.tip_percent() : 0) // Gets The Effective Tip
+    readonly totals:Signal<CartTotals> = computed(() => calculateTotals(this.items(), this.coupon()?.discount_percent ?? 0, this.effective_tip())) // Gets The Totals
 
-      untracked(() => {
-        if(is_open && !dialog.open) dialog.showModal()
-        if(!is_open && dialog.open) dialog.close()
-        this.document.documentElement.classList.toggle("is-scroll-locked", is_open)
-      })
+    // Checks If The Restaurant Is Closed
+    readonly is_closed:Signal<boolean> = computed<boolean>(() => {
+        const status:StatusResponse|null = this.status() // Gets The Status
+        return !!status?.success && !status.is_open
     })
 
-    // Returns To The First Step When The Cart Becomes Empty
-    effect(() => {
-      if(this.items().length === 0) untracked(() => this.step.set("cart"))
+    // Gets The Closed Message
+    readonly closed_message:Signal<string> = computed<string>(() => {
+        const status = this.status() // Gets The Status
+
+        if(status?.next_open) return `Momentálne máme zatvorené. Objednávky prijímame od ${status.next_open}.`
+        return "Momentálne máme zatvorené. Košík si ponecháme, objednávku dokončíte, keď otvoríme."
     })
 
-    inject(DestroyRef).onDestroy(() => this.document.documentElement.classList.remove("is-scroll-locked"))
-  }
+    readonly submit_label:Signal<string> = computed<string>(() => this.payment_method() === "card" ? "Zaplatiť kartou" : "Objednať na dobierku") // Gets The Submit Label
 
-  /******************************************************************************
-   Drawer
-  ******************************************************************************/
+    constructor() {
+        this.cartService.open_requests$.pipe(takeUntilDestroyed()).subscribe(() => this.open())
 
-  open():void {
-    this.step.set("cart")
-    this.server_error.set(null)
-    this.customer.set(this.loadCustomer())
-    this.is_open.set(true)
-  }
+        effect(() => {
+            const is_open:boolean = this.is_open() // Checks If The Restaurant Is Open
+            const dialog:HTMLDialogElement = this.dialog().nativeElement // Gets The Dialog
 
-  close():void {
-    this.is_open.set(false)
-  }
+            untracked(() => {
+                if(is_open && !dialog.open) dialog.showModal() // Shows The Dialog
+                if(!is_open && dialog.open) dialog.close() // Closes The Dialog
+                this.document.documentElement.classList.toggle("is-scroll-locked", is_open)
+            })
+        })
 
-  // Closes When Clicking The Backdrop (The Dialog Element Itself, Outside The Panel)
-  onDialogClick(event:MouseEvent):void {
-    if(event.target === this.dialog().nativeElement) this.close()
-  }
+        effect(() => {
+            if(this.items().length === 0) untracked(() => this.step.set("cart")) // Shows The Cart's First Step
+        })
 
-  // Escape Key: Goes Back One Step First, Then Closes
-  onCancel(event:Event):void {
-    event.preventDefault()
+        inject(DestroyRef).onDestroy(() => this.document.documentElement.classList.remove("is-scroll-locked"))
+    }
 
-    if(this.step() === "details" && !this.submitting()) this.step.set("cart")
-    else this.close()
-  }
+    // Method For Open The Cart
+    open():void {
+        this.step.set("cart") // Shows The Cart's First Step
+        this.server_error.set(null) // Removes The Server Error
+        this.customer.set(this.loadCustomer()) // Sets The Customer
+        this.is_open.set(true) // Opens The Cart
+    }
 
-  // Empty Cart: Closes The Drawer And Scrolls To The Menu
-  browseMenu():void {
-    this.close()
-    this.sectionScroll.go(SECTIONS.menu)
-  }
+    // Method For Close The Cart
+    close():void {
+        this.is_open.set(false) // Closes The Cart
+    }
 
-  goToDetails():void {
-    if(this.items().length === 0) return
-    this.server_error.set(null)
-    this.step.set("details")
-  }
+    // On Dialog Click Event
+    onDialogClick(event:MouseEvent):void {
+        if(event.target === this.dialog().nativeElement) this.close() // Closes When Clicking The Backdrop
+    }
 
-  backToCart():void {
-    this.step.set("cart")
-  }
+    // On Cancel Event
+    onCancel(event:Event):void {
+        event.preventDefault() // Prevents The Default Behaviour
+        if(this.step() === "details" && !this.submitting()) this.step.set("cart") // Shows The Cart's First Step
+        else this.close() // Closes The Cart
+    }
 
-  /******************************************************************************
-   Cart Lines
-  ******************************************************************************/
+    // Browse Menu Event
+    browseMenu():void {
+        this.close() // Closes The Cart
+        this.sectionScroll.go(SECTIONS.menu) // Scrolls To The Menu
+    }
 
-  changeQuantity(item:CartItem, delta:number):void {
-    this.cartService.setQuantity(item.line_key!, item.quantity + delta)
-  }
+    // Method For Go To Details
+    goToDetails():void {
+        if(this.items().length === 0) return
+        this.server_error.set(null) // Removes The Server Error
+        this.step.set("details") // Shows The Cart's Details
+    }
 
-  // Removes A Line And Offers An Undo Inside The Drawer (Toasts Would Be Hidden Behind The Modal Dialog)
-  remove(item:CartItem):void {
-    const index:number = this.items().indexOf(item)
+    // Method For Go Back To Cart
+    backToCart():void {
+        this.step.set("cart") // Shows The Cart's First Step
+    }
 
-    this.cartService.remove(item.line_key!)
-    this.last_removed.set({ item, index })
+    // Method For Change The Quantity
+    changeQuantity(item:CartItem, delta:number):void {
+        this.cartService.setQuantity(item.line_key!, item.quantity + delta) // Sets The Quantity
+    }
 
-    clearTimeout(this.undo_timer)
-    this.undo_timer = setTimeout(() => this.last_removed.set(null), 6000)
-  }
+    // Method For Remove The Line
+    remove(item:CartItem):void {
+        const index:number = this.items().indexOf(item) // Gets The Index
 
-  undoRemove():void {
-    const removed = this.last_removed()
-    if(!removed) return
+        this.cartService.remove(item.line_key!) // Removes The Item
+        this.last_removed.set({ item, index }) // Sets The Last Removed Item
 
-    this.cartService.restoreLine(removed.item, removed.index)
-    this.last_removed.set(null)
-  }
+        clearTimeout(this.undo_timer) // Clears The Undo Timer
+        this.undo_timer = setTimeout(() => this.last_removed.set(null), 6000) // Sets The Undo Timer
+    }
 
-  optionsLabel(item:CartItem):string {
-    return (item.selected_modifiers ?? []).map(modifier => modifier.title).join(", ")
-  }
+    // Method For Undo The Remove Of The Item
+    undoRemove():void {
+        // Gets The Removed Item
+        const removed:{
+            item:CartItem,
+            index:number
+        }|null = this.last_removed()
 
-  /******************************************************************************
-   Coupon
-  ******************************************************************************/
+        if(!removed) return
 
-  applyCoupon():void {
-    const code:string = this.coupon_input().trim()
-    if(!code || this.coupon_loading()) return
+        this.cartService.restoreLine(removed.item, removed.index) // Restores The Line
+        this.last_removed.set(null) // Removes The Last Removed Item
+    }
 
-    this.coupon_loading.set(true)
+    // Method For Get The Options Label
+    optionsLabel(item:CartItem):string {
+        return (item.selected_modifiers ?? []).map((one_modifier:ModifierItem) => one_modifier.title).join(", ")
+    }
 
-    this.cartService.validateCoupon(code).subscribe({
-      next:(response) => {
-        this.coupon_loading.set(false)
+    // Method For Apply The Coupon
+    applyCoupon():void {
+        const code:string = this.coupon_input().trim() // Gets The Code
 
-        if(response?.success && response.code && response.discount_percent) {
-          this.coupon.set({ code: response.code, discount_percent: response.discount_percent })
-          this.coupon_message.set({ text: `Kupón ${response.code} uplatnený (−${response.discount_percent} %).`, tone: "success" })
+        if(!code || this.coupon_loading()) return
+
+        this.coupon_loading.set(true) // Sets The Information That The Coupon Is Loading
+
+        // Validates The Coupon
+        this.cartService.validateCoupon(code).subscribe({
+            next:(response:ValidateCouponResponse) => {
+                this.coupon_loading.set(false) // Sets The Information That The Coupon Isn't Loading
+
+                if(response?.success && response.code && response.discount_percent) {
+                    // Sets The Coupon
+                    this.coupon.set({ 
+                        code: response.code, 
+                        discount_percent: response.discount_percent 
+                    })
+
+                    // Sets The Coupon Message
+                    this.coupon_message.set({ 
+                        text: `Kupón ${response.code} uplatnený (−${response.discount_percent} %).`, 
+                        tone: "success" 
+                    })
+                }
+
+                else {
+                    this.coupon.set(null) // Removes The Coupon
+
+                    // Sets The Coupon Message
+                    this.coupon_message.set({ 
+                        text: response?.message || "Kupón nie je platný.", 
+                        tone: "error" 
+                    })
+                }
+            },
+
+            error:(error:HttpErrorResponse) => {
+                this.coupon_loading.set(false) // Sets The Information That The Coupon Isn't Loading
+                this.coupon.set(null) // Removes The Coupon
+
+                // Sets The Coupon Message
+                this.coupon_message.set({ 
+                    text: error.error?.message || "Kupón sa nepodarilo overiť.", 
+                    tone: "error" 
+                })
+            }
+        })
+    }
+
+    // Method For Remove The Coupon
+    removeCoupon():void {
+        this.coupon.set(null) // Removes The Coupon
+        this.coupon_input.set("") // Sets The Coupon Input
+        this.coupon_message.set(null) // Removes The Coupon Message
+    }
+
+    // Method For Update The Field
+    updateField(field:keyof Customer, value:string):void {
+        this.customer.update((customer:Customer) => ({ ...customer, [field]: field === "message" ? (value || null) : value }))
+    }
+
+    // Touch Event
+    touch(field:CustomerField):void {
+        this.touched.update((touched:Set<CustomerField>) => new Set(touched).add(field))
+    }
+
+    // Field Error
+    fieldError(field:CustomerField):string|null {
+        if(!this.submitted() && !this.touched().has(field)) return null
+        return this.errors()[field] ?? null
+    }
+
+    // Method For Submit
+    submit():void {
+        if(this.submitting()) return
+
+        this.submitted.set(true) // Sets The Information That It Is Submitted
+        this.server_error.set(null) // Removes The Server Error
+
+        // Moves The Focus To The First Invalid Field
+        if(!this.is_form_valid()) {
+            const first:string = Object.keys(this.errors())[0] // Gets The First Invalid Field
+            this.document.getElementById(`checkout-${first}`)?.focus() // Focuses The Field
+            return
         }
 
-        else {
-          this.coupon.set(null)
-          this.coupon_message.set({ text: response?.message || "Kupón nie je platný.", tone: "error" })
-        }
-      },
+        if(this.is_closed()) return
 
-      error:(error:HttpErrorResponse) => {
-        this.coupon_loading.set(false)
-        this.coupon.set(null)
-        this.coupon_message.set({ text: error.error?.message || "Kupón sa nepodarilo overiť.", tone: "error" })
-      }
-    })
-  }
+        this.saveCustomer() // Saves The Customer
 
-  removeCoupon():void {
-    this.coupon.set(null)
-    this.coupon_input.set("")
-    this.coupon_message.set(null)
-  }
+        const payload:OrderPayload = buildOrderPayload(this.items(), this.trimmedCustomer(), this.coupon()?.code ?? null, this.totals().tip) // Gets The Payload
 
-  /******************************************************************************
-   Delivery Form
-  ******************************************************************************/
+        // Gets The Request
+        const request:Observable<OrderResponse> = this.payment_method() === "card"
+            ? this.paymentService.createCheckoutSession(payload)
+            : this.paymentService.createCashOrder(payload)
 
-  updateField(field:keyof Customer, value:string):void {
-    this.customer.update(customer => ({ ...customer, [field]: field === "message" ? (value || null) : value }))
-  }
+        this.submitting.set(true) // Sets The Information That It Is Submitting
 
-  touch(field:CustomerField):void {
-    this.touched.update(touched => new Set(touched).add(field))
-  }
+        request.subscribe({
+            next:(response:OrderResponse) => {
+                if(response?.success && response.url) {
+                    this.redirect(response.url) // Stripe Checkout Or The Success Page
+                    return
+                }
 
-  // Error Shown Under A Field (After It Was Left Or After A Submit Attempt)
-  fieldError(field:CustomerField):string|null {
-    if(!this.submitted() && !this.touched().has(field)) return null
-    return this.errors()[field] ?? null
-  }
+                this.submitting.set(false) // Sets The Information That It Isn't Submitting
+                this.server_error.set(response?.message || "Objednávku sa nepodarilo odoslať.")
+            },
 
-  /******************************************************************************
-   Submit
-  ******************************************************************************/
+            error:(error:HttpErrorResponse) => {
+                this.submitting.set(false) // Sets The Information That It Isn't Submitting
 
-  submit():void {
-    if(this.submitting()) return
+                // Gets The Message
+                const message:string = error.error?.message || (error.status === 0
+                    ? "Nepodarilo sa spojiť so serverom. Skontrolujte pripojenie a skúste to znova."
+                    : "Objednávku sa nepodarilo odoslať. Skúste to prosím znova.")
 
-    this.submitted.set(true)
-    this.server_error.set(null)
-
-    if(!this.is_form_valid()) {
-      // Moves The Focus To The First Invalid Field
-      const first:string = Object.keys(this.errors())[0]
-      this.document.getElementById(`checkout-${first}`)?.focus()
-      return
+                this.server_error.set(message) // Sets The Server Error
+            }
+        })
     }
 
-    if(this.is_closed()) return
+    // Method For Redirect
+    private redirect(url:string):void {
+        window.location.href = url // Redirects The Page
+    }
 
-    this.saveCustomer()
+    // Method For Get The Trimmed Customer
+    private trimmedCustomer():Customer {
+        const customer:Customer = this.customer() // Gets The Customer
 
-    const payload = buildOrderPayload(this.items(), this.trimmedCustomer(), this.coupon()?.code ?? null, this.totals().tip)
-    const request = this.payment_method() === "card"
-      ? this.paymentService.createCheckoutSession(payload)
-      : this.paymentService.createCashOrder(payload)
+        return {
+            first_name: customer.first_name.trim(),
+            last_name: customer.last_name.trim(),
+            address: customer.address.trim(),
+            city: customer.city.trim(),
+            phone_number: customer.phone_number.trim(),
+            message: customer.message?.trim() || null
+        }
+    }
 
-    this.submitting.set(true)
+    // Method For Save The Customer
+    private saveCustomer():void {
+        if(typeof window !== "undefined") localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(this.trimmedCustomer())) // Stores The Customer To The Local Storage
+    }
 
-    request.subscribe({
-      next:(response) => {
-        if(response?.success && response.url) {
-          this.redirect(response.url) // Stripe Checkout Or The Success Page
-          return
+    // Method For Load The Customer
+    private loadCustomer():Customer {
+        if(typeof window === "undefined") return { ...EMPTY_CUSTOMER }
+
+        try {
+            const stored_customer:any = JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || "null") // Gets The Customer From The Local Storage
+            return stored_customer ? { ...EMPTY_CUSTOMER, ...stored_customer } : { ...this.customer() }
         }
 
-        this.submitting.set(false)
-        this.server_error.set(response?.message || "Objednávku sa nepodarilo odoslať.")
-      },
-
-      error:(error:HttpErrorResponse) => {
-        this.submitting.set(false)
-
-        const message:string = error.error?.message || (error.status === 0
-          ? "Nepodarilo sa spojiť so serverom. Skontrolujte pripojenie a skúste to znova."
-          : "Objednávku sa nepodarilo odoslať. Skúste to prosím znova.")
-
-        this.server_error.set(message)
-      }
-    })
-  }
-
-  // Full Page Navigation (Stripe Checkout Is On Another Domain)
-  private redirect(url:string):void {
-    window.location.href = url
-  }
-
-  private trimmedCustomer():Customer {
-    const customer:Customer = this.customer()
-
-    return {
-      first_name: customer.first_name.trim(),
-      last_name: customer.last_name.trim(),
-      address: customer.address.trim(),
-      city: customer.city.trim(),
-      phone_number: customer.phone_number.trim(),
-      message: customer.message?.trim() || null
+        catch {
+            return { ...EMPTY_CUSTOMER }
+        }
     }
-  }
-
-  // Remembers The Delivery Details For The Next Order
-  private saveCustomer():void {
-    if(typeof window !== "undefined") localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(this.trimmedCustomer()))
-  }
-
-  private loadCustomer():Customer {
-    if(typeof window === "undefined") return { ...EMPTY_CUSTOMER }
-
-    try {
-      const stored = JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || "null")
-      return stored ? { ...EMPTY_CUSTOMER, ...stored } : { ...this.customer() }
-    }
-
-    catch {
-      return { ...EMPTY_CUSTOMER }
-    }
-  }
 }

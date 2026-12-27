@@ -3,14 +3,14 @@ import { Observable, Subject } from "rxjs"
 import { HttpClient } from "@angular/common/http"
 import { apiUrl } from "../config/api"
 
-// One Selectable Option Of A Dish (e.g. "Hranolky", +150 Cents)
+import type { Signal, WritableSignal } from "@angular/core"
+
 export interface ModifierItem {
     id:number,
     title:string,
-    extra_price:number // In Cents
+    extra_price:number
 }
 
-// Group Of Options Of A Dish (e.g. "Vyberte si prílohu")
 export interface ModifierGroup {
     id:number,
     title:string,
@@ -24,27 +24,23 @@ export interface Allergen {
     name:string
 }
 
-// Dish As Returned By The Back-End And Stored In The Cart
 export interface CartItem {
     id:number,
     title:string,
     description:string,
     category_id?:number|null,
-    price:number, // In Cents. In The Cart It Is The Unit Price Including The Selected Options
+    price:number,
     quantity:number,
     image:string,
     allergens:Allergen[],
-
     average_rating?:number,
     rating_amount?:number,
     modifier_groups?:ModifierGroup[],
-
-    // Cart-Only Fields
-    selected_modifiers?:ModifierItem[], // Options Chosen By The Customer
-    line_key?:string // Identifies Identical Lines (Same Dish + Same Options) So They Are Merged
+    selected_modifiers?:ModifierItem[],
+    line_key?:string
 }
 
-export const MAX_LINE_QUANTITY:number = 50 // Same Limit As The Back-End
+export const MAX_LINE_QUANTITY:number = 50 // Defines The Maximum Line Quantity
 
 export interface ValidateCouponResponse {
     success:string,
@@ -53,137 +49,165 @@ export interface ValidateCouponResponse {
     discount_percent?:number
 }
 
-// Prices Of The Cart After The Coupon And The Tip (All In Cents)
 export interface CartTotals {
-    subtotal:number,     // Before The Discount
-    discount:number,     // Amount Saved By The Coupon
-    items_total:number,  // Dishes After The Discount
+    subtotal:number,
+    discount:number,
+    items_total:number,
     tip:number,
-    total:number         // Amount To Pay
+    total:number
 }
 
-// Discounted Price, Rounded Half Up With Integer Math (Same Formula As The Back-End `applyDiscount`)
+// Function For Apply The Discount
 export function applyDiscount(price:number, discount_percent:number):number {
     return Math.floor((price * (100 - discount_percent) + 50) / 100)
 }
 
-// Calculates The Totals Exactly Like The Back-End Charges Them (Discount Per Unit, Tip From The Discounted Total)
+// Calculates The Totals
 export function calculateTotals(items:CartItem[], discount_percent:number = 0, tip_percent:number = 0):CartTotals {
-    const subtotal:number = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    const items_total:number = items.reduce((sum, item) => sum + applyDiscount(item.price, discount_percent) * item.quantity, 0)
-    const tip:number = Math.round(items_total * tip_percent / 100)
+    const subtotal:number = items.reduce((sum, item) => sum + item.price * item.quantity, 0) // Gets The Subtotal
+    const items_total:number = items.reduce((sum, item) => sum + applyDiscount(item.price, discount_percent) * item.quantity, 0) // Gets The Items Total
+    const tip:number = Math.round(items_total * tip_percent / 100) // Gets The Tip
 
-    return { subtotal, discount: subtotal - items_total, items_total, tip, total: items_total + tip }
+    return { 
+        subtotal, 
+        discount: subtotal - items_total, 
+        items_total, 
+        tip, 
+        total: items_total + tip 
+    }
 }
 
 @Injectable({
     providedIn: "root"
 })
 export class Cart {
-    private http:HttpClient = inject(HttpClient)
+    private http:HttpClient = inject(HttpClient) // Gets The HTTP Client
     private readonly storage_key:string = "cart_items" // Local Storage Key Of The Cart
 
-    readonly items = signal<CartItem[]>(this.loadCartFromStorage()) // Cart Lines
-    readonly count = computed<number>(() => this.items().reduce((sum, item) => sum + item.quantity, 0)) // Number Of Items (For The Badge)
-    readonly subtotal = computed<number>(() => this.items().reduce((sum, item) => sum + item.price * item.quantity, 0))
-    readonly is_empty = computed<boolean>(() => this.items().length === 0)
+    readonly items:WritableSignal<CartItem[]> = signal<CartItem[]>(this.loadCartFromStorage()) // Gets The Cart Items
+    readonly count:Signal<number> = computed<number>(() => this.items().reduce((sum:number, item:CartItem) => sum + item.quantity, 0)) // Gets The Count
+    readonly subtotal:Signal<number> = computed<number>(() => this.items().reduce((sum:number, item:CartItem) => sum + item.price * item.quantity, 0)) // Gets The Subtotal
+    readonly is_empty:Signal<boolean> = computed<boolean>(() => this.items().length === 0) // Checks If It Is Empty
 
-    private open_requests:Subject<void> = new Subject<void>()
+    private open_requests:Subject<void> = new Subject<void>() // Gets The Open Requests
+
     open_requests$:Observable<void> = this.open_requests.asObservable() // Emits When Any Component Asks To Show The Cart
 
-    // Method For Open The Cart Drawer (It Listens To `open_requests$`)
+    // Method For Open The Cart Drawer
     openCart():void {
         this.open_requests.next()
     }
 
-    // Method For Add A Dish (With The Chosen Options) To The Cart
-    // Identical Lines (Same Dish And Same Options) Are Merged By Increasing The Quantity
+    // Method For Add A Dish To The Cart
     addToCart(dish:CartItem, selected_modifiers:ModifierItem[] = [], quantity:number = 1):void {
-        const amount:number = Math.max(1, Math.floor(quantity))
+        const amount:number = Math.max(1, Math.floor(quantity)) // Gets The Amount
         const extra_price:number = selected_modifiers.reduce((sum, item) => sum + item.extra_price, 0) // Calculates The Extra Price
-        const line_key:string = Cart.lineKey(dish.id, selected_modifiers)
+        const line_key:string = Cart.lineKey(dish.id, selected_modifiers) // Gets The Line Key
 
-        const items:CartItem[] = this.items()
+        const items:CartItem[] = this.items() // Gets The Items
 
-        if(items.some(item => item.line_key === line_key)) {
-            this.setItems(items.map(item => item.line_key === line_key ? { ...item, quantity: item.quantity + amount } : item))
+        if(items.some((item:CartItem) => item.line_key === line_key)) {
+            this.setItems(items.map(item => item.line_key === line_key ? { ...item, quantity: item.quantity + amount } : item)) // Updates The Cart
             return
         }
 
-        // Stores A Copy Of The Dish Without The Data Only Needed By The Menu
-        const { modifier_groups, average_rating, rating_amount, ...dish_data } = dish
+        const { 
+            modifier_groups, 
+            average_rating, 
+            rating_amount, 
+            ...dish_data 
+        } = dish
 
-        this.setItems([...items, {
-            ...dish_data,
-            price: dish.price + extra_price,
-            quantity: amount,
-            selected_modifiers: [...selected_modifiers],
-            line_key
-        }])
+        // Updates The Cart
+        this.setItems([
+            ...items, 
+            
+            {
+                ...dish_data,
+                price: dish.price + extra_price,
+                quantity: amount,
+                selected_modifiers: [...selected_modifiers],
+                line_key
+            }
+        ])
     }
 
-    // Method For Change The Quantity Of A Line (0 Removes It)
+    // Method For Change The Quantity
     setQuantity(line_key:string, quantity:number):void {
         if(quantity <= 0) {
-            this.remove(line_key)
+            this.remove(line_key) // Removes The Line
             return
         }
 
-        this.setItems(this.items().map(item => item.line_key === line_key ? { ...item, quantity: Math.min(quantity, MAX_LINE_QUANTITY) } : item))
+        // Updates The Cart
+        this.setItems(this.items().map(
+            (one_item:CartItem) => one_item.line_key === line_key ? { ...one_item, quantity: Math.min(quantity, MAX_LINE_QUANTITY) } : one_item)
+        )
     }
 
-    // Method For Remove A Line From The Cart
+    // Method For Remove The Line From The Cart
     remove(line_key:string):void {
-        this.setItems(this.items().filter(item => item.line_key !== line_key))
+        this.setItems(this.items().filter(item => item.line_key !== line_key)) // Updates The Cart
     }
 
-    // Method For Put A Removed Line Back As It Was (Undo). Its Price Already Includes The Options
+    // Method For Restore The Line
     restoreLine(line:CartItem, index:number = this.items().length):void {
         if(!line.line_key || this.items().some(item => item.line_key === line.line_key)) return
 
-        const items:CartItem[] = [...this.items()]
+        const items:CartItem[] = [...this.items()] // Gets The Cart Items
         items.splice(Math.min(index, items.length), 0, line)
-        this.setItems(items)
+        this.setItems(items) // Updates The Cart
     }
 
     // Method For Clear The Whole Cart
     clearCart():void {
-        this.setItems([])
+        this.setItems([]) // Updates The Cart
     }
 
-    // Builds The Key Of A Cart Line (e.g. "12:3,7")
+    // Creates The Line Key Of The Cart Item (For Example 12:3,7)
     static lineKey(dish_id:number, selected_modifiers:ModifierItem[]):string {
-        return `${dish_id}:${selected_modifiers.map(item => item.id).sort((a, b) => a - b).join(",")}`
+        return `${dish_id}:${selected_modifiers.map((one_selected_modifier:ModifierItem) => one_selected_modifier.id).sort((a:number, b:number) => a - b).join(",")}`
     }
 
-    // Method For Update The Cart And Save It To The Local Storage
+    // Method For Update The Cart
     private setItems(items:CartItem[]):void {
-        this.items.set(items)
+        this.items.set(items) // Sets Items
 
         if(typeof window === "undefined") return
 
-        if(items.length > 0) localStorage.setItem(this.storage_key, JSON.stringify(items))
-        else localStorage.removeItem(this.storage_key)
+        if(items.length > 0) localStorage.setItem(this.storage_key, JSON.stringify(items)) // Stores The Item To The Local Storage
+        else localStorage.removeItem(this.storage_key) // Removes The Item From The Local Storage
     }
 
-    // Method For Load The Cart From The Local Storage (Also Upgrades Carts Saved By Older Versions)
+    // Method For Load The Cart From The Local Storage
     private loadCartFromStorage():CartItem[] {
         if(typeof window === "undefined") return []
 
         try {
-            const stored:unknown = JSON.parse(localStorage.getItem(this.storage_key) || "[]")
+            const stored:unknown = JSON.parse(localStorage.getItem(this.storage_key) || "[]") // Gets The Stored Item From The Local Storage
+
             if(!Array.isArray(stored)) return []
 
-            return (stored as CartItem[])
-                .filter(item => item && typeof item.id === "number" && typeof item.price === "number")
-                .map(item => {
-                    const selected_modifiers:ModifierItem[] = Array.isArray(item.selected_modifiers) ? item.selected_modifiers : []
-                    return { ...item, quantity: Math.max(1, item.quantity || 1), selected_modifiers, line_key: item.line_key ?? Cart.lineKey(item.id, selected_modifiers) }
-                })
+            return (
+                (stored as CartItem[]).filter(
+                    one_item => one_item && typeof one_item.id === "number" && typeof one_item.price === "number"
+                ).map(
+                    one_item => {
+                        const selected_modifiers:ModifierItem[] = Array.isArray(one_item.selected_modifiers) ? one_item.selected_modifiers : []
+
+                        return { 
+                            ...one_item, 
+                            quantity: Math.max(1, one_item.quantity || 1), 
+                            selected_modifiers, 
+                            line_key: one_item.line_key ?? Cart.lineKey(one_item.id, selected_modifiers) 
+                        }
+                    }
+                )
+            )
         }
 
         catch {
-            return [] // Corrupted Storage
+            return []
         }
     }
 

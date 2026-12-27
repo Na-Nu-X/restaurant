@@ -6,13 +6,13 @@ import { BRAND } from "../config/brand.config"
   selector: "app-map",
   imports: [],
   templateUrl: "./map.html",
-  styleUrl: "./map.scss",
+  styleUrl: "./map.scss"
 })
 export class Map {
-  readonly map_url:SafeResourceUrl // Trusted Google Maps Embed URL From The Brand Config
-  readonly map_title:string = `Mapa – ${BRAND.address.street}, ${BRAND.address.city}`
+    readonly map_url:SafeResourceUrl // Gets The Map URL
+    readonly map_title:string = `Mapa – ${BRAND.address.street}, ${BRAND.address.city}` // Gets The Map Title
 
-  constructor(sanitizer:DomSanitizer) {
-    this.map_url = sanitizer.bypassSecurityTrustResourceUrl(BRAND.address.mapEmbedUrl) // The URL Comes From The Developer-Controlled Config, Not From Users
-  }
+    constructor(sanitizer:DomSanitizer) {
+        this.map_url = sanitizer.bypassSecurityTrustResourceUrl(BRAND.address.mapEmbedUrl) // Sets The Map URL
+    }
 }

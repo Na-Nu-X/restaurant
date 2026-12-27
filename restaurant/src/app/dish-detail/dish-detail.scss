@@ -1,10 +1,5 @@
 @use "../../partials/mixins" as *;
 
-/******************************************************************************
- Dialog Shell
- Phones: Bottom Sheet. 768px+: Centered Dialog.
-******************************************************************************/
-
 .sheet {
     width: 100%;
     max-width: 100%;
@@ -88,10 +83,6 @@
     }
 }
 
-/******************************************************************************
- Header (Title, Price, Rating, Description)
-******************************************************************************/
-
 .sheet__header {
     display: flex;
     flex-direction: column;
@@ -102,7 +93,6 @@
     font-size: var(--text-3xl);
     padding-right: var(--space-8);
 
-    // Leaves Room For The Close Button When There Is No Photo
     .sheet__body > &:first-child {
         padding-top: var(--space-2);
     }
@@ -140,10 +130,6 @@
 .sheet__description {
     color: var(--color-text-muted);
 }
-
-/******************************************************************************
- Allergens (Collapsible)
-******************************************************************************/
 
 .sheet__allergens {
     background-color: var(--color-surface-muted);
@@ -200,10 +186,6 @@
     font-weight: var(--weight-bold);
     border-radius: 50%;
 }
-
-/******************************************************************************
- Option Groups
-******************************************************************************/
 
 .options {
     display: flex;
@@ -264,7 +246,6 @@
     }
 }
 
-// Native Input Kept For Accessibility, Visually Replaced By `.option__control`
 .option__input {
     position: absolute;
     opacity: 0;
@@ -304,10 +285,6 @@
     font-weight: var(--weight-medium);
     white-space: nowrap;
 }
-
-/******************************************************************************
- Footer (Quantity + Add)
-******************************************************************************/
 
 .sheet__footer {
     display: flex;
@@ -356,10 +333,6 @@
 .sheet__add-price {
     font-variant-numeric: tabular-nums;
 }
-
-/******************************************************************************
- Animations
-******************************************************************************/
 
 @keyframes sheet-up {
     from { transform: translateY(100%); }

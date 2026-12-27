@@ -14,12 +14,15 @@
             <div class="code">
                 <span class="code__label">Kód objednávky</span>
                 <strong class="code__value">{{ code }}</strong>
+
                 <button type="button" class="btn btn--ghost btn--sm code__copy" (click)="copyCode()">
                     <i class="fa-regular" [class.fa-copy]="!copied()" [class.fa-circle-check]="copied()" aria-hidden="true"></i>
                     {{ copied() ? "Skopírované" : "Kopírovať" }}
                 </button>
             </div>
-        } @else {
+        } 
+        
+        @else {
             <p class="notice">Kód objednávky sa nepodarilo načítať. Ak máte otázky, zavolajte nám na {{ brand.contact.phoneDisplay }}.</p>
         }
 
@@ -42,6 +45,7 @@
                     Sledovať objednávku <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </a>
             }
+            
             <a class="btn btn--secondary btn--lg" routerLink="/">Späť na úvod</a>
         </div>
     </div>

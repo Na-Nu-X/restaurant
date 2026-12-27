@@ -1,21 +1,22 @@
 import { Component, ElementRef, input, model, viewChild } from "@angular/core"
 
-// Reusable Search Field With A Clear Button (Two-Way Bound: [(value)])
+import type { ModelSignal, InputSignal, Signal } from "@angular/core"
+
 @Component({
-  selector: "app-search-bar",
-  templateUrl: "./search-bar.html",
-  styleUrl: "./search-bar.scss",
+    selector: "app-search-bar",
+    templateUrl: "./search-bar.html",
+    styleUrl: "./search-bar.scss"
 })
 export class SearchBar {
-  readonly value = model<string>("") // Current Search Text
-  readonly placeholder = input<string>("Hľadať...")
-  readonly label = input<string>("Vyhľadávanie")
+    readonly value:ModelSignal<string> = model<string>("") // Stores The Current Search Text
+    readonly placeholder:InputSignal<string> = input<string>("Hľadať...") // Sets The Placeholder
+    readonly label:InputSignal<string> = input<string>("Vyhľadávanie") // Sets The Label
 
-  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>("field")
+    private readonly field:Signal<ElementRef<HTMLInputElement>> = viewChild.required<ElementRef<HTMLInputElement>>("field") // Gets The Field
 
-  // Method For Delete The Search And Keep Typing
-  clear():void {
-    this.value.set("")
-    this.field().nativeElement.focus()
-  }
+    // Method For Delete The Search And Keep Typing
+    clear():void {
+        this.value.set("") // Sets The Search Text
+        this.field().nativeElement.focus() // Focuses The Field
+    }
 }

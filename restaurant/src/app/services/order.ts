@@ -3,37 +3,35 @@ import { Injectable } from "@angular/core"
 import { Observable } from "rxjs"
 import { apiUrl } from "../config/api"
 
+export type OrderStatus = "PENDING"|"PAID"|"PREPARING"|"DELIVERING"|"COMPLETED"|"CANCELLED"
 
-export type OrderStatus = "PENDING" | "PAID" | "PREPARING" | "DELIVERING" | "COMPLETED" | "CANCELLED"
-
-// One Ordered Dish (The Tip Is Not Included)
 export interface OrderedItem {
-  line_id:number,
-  dish_id:number|null, // null When The Dish Was Deleted From The Menu
-  title:string,
-  image:string|null,
-  quantity:number,
-  unit_price:number, // In Cents, After The Discount, Including The Options
-  modifiers:string[],
-  rating:number|null // Rating Already Given By The Customer
+    line_id:number,
+    dish_id:number|null,
+    title:string,
+    image:string|null,
+    quantity:number,
+    unit_price:number,
+    modifiers:string[],
+    rating:number|null
 }
 
 export interface OrderDetails {
-  id:number,
-  tracking_code:string,
-  first_name:string,
-  last_name:string,
-  address:string,
-  city:string,
-  phone_number:string,
-  message:string|null,
-  price:number, // Dishes After The Discount
-  tip:number,
-  total_price:number,
-  status:OrderStatus,
-  cash_on_delivery:boolean,
-  creation_time:string,
-  items:OrderedItem[]
+    id:number,
+    tracking_code:string,
+    first_name:string,
+    last_name:string,
+    address:string,
+    city:string,
+    phone_number:string,
+    message:string|null,
+    price:number,
+    tip:number,
+    total_price:number,
+    status:OrderStatus,
+    cash_on_delivery:boolean,
+    creation_time:string,
+    items:OrderedItem[]
 }
 
 @Injectable({ providedIn: "root" })
@@ -78,8 +76,15 @@ export class Order {
         success:string,
         message:string
     }> {
-        // Saves The Copy Of All Ratings
-        const all_ratings_to_send = {
+        // Gets All Ratings To Send
+        const all_ratings_to_send:{
+            tracking_code: string,
+
+            all_ratings:{
+                dish_id:number,
+                rating:number
+            }[]
+        } = {
             tracking_code: tracking_code,
             all_ratings: all_ratings
         }

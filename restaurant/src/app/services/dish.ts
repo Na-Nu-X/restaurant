@@ -7,65 +7,65 @@ import type { CartItem } from "./cart"
 import type { DailyMenuResponse } from "../daily-menu/daily-menu"
 
 export interface Category {
-  id:number,
-  name:string,
-  icon:string
+    id:number,
+    name:string,
+    icon:string
 }
 
 export interface FilterGroup {
-  id:number,
-  name:string,
-  categories:Category[]
+    id:number,
+    name:string,
+    categories:Category[]
 }
 
 export interface Meal {
-  id:number,
-  number:number,
-  title:string,
-  price:number
+    id:number,
+    number:number,
+    title:string,
+    price:number
 }
 
 @Injectable({
-  providedIn: "root"
+    providedIn: "root"
 })
 export class Dish {
-  constructor(private http: HttpClient) { }
+    constructor(private http: HttpClient) { }
 
-  // Method For Get Dish Categories
-  getCategories():Observable<{ 
-    success:string,
-    message:string,
-    filter_groups:FilterGroup[]
-  }> {
-    const api_url:string = apiUrl("get-categories/") // Connection To The Back-End API
-    
-    // Returns The Data
-    return this.http.get<{ 
-      success:string,
-      message:string,
-      filter_groups:FilterGroup[]
-    }>(api_url)
-  }
+    // Method For Get The Dish Categories
+    getCategories():Observable<{ 
+        success:string,
+        message:string,
+        filter_groups:FilterGroup[]
+    }> {
+        const api_url:string = apiUrl("get-categories/") // Gets The API URL
+        
+        // Returns The Data
+        return this.http.get<{ 
+            success:string,
+            message:string,
+            filter_groups:FilterGroup[]
+        }>(api_url)
+    }
 
-  // Method For Get Dishes
-  getDishes():Observable<{ 
-    success:string,
-    message:string,
-    dishes:CartItem[]
-  }> {
-    const api_url:string = apiUrl("dishes/") // Connection To The Back-End API
-    
-    // Returns The Data
-    return this.http.get<{ 
-      success:string,
-      message:string,
-      dishes:CartItem[]
-    }>(api_url)
-  }
+    // Method For Get The Dishes
+    getDishes():Observable<{ 
+        success:string,
+        message:string,
+        dishes:CartItem[]
+    }> {
+        const api_url:string = apiUrl("dishes/") // Gets The API URL
+        
+        // Returns The Data
+        return this.http.get<{ 
+            success:string,
+            message:string,
+            dishes:CartItem[]
+        }>(api_url)
+    }
 
-  // Method For Get The Today's Menu
-  getTodayMenu():Observable<DailyMenuResponse> {
-    const api_url:string = apiUrl("today-menu/") // Connection To The Back-End API
-    return this.http.get<DailyMenuResponse>(api_url) // Returns The Data
-  }
+    // Method For Get The Today's Menu
+    getTodayMenu():Observable<DailyMenuResponse> {
+        const api_url:string = apiUrl("today-menu/") // Gets The API URL
+        return this.http.get<DailyMenuResponse>(api_url) // Returns The Data
+    }
 }

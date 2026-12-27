@@ -1,16 +1,6 @@
-/******************************************************************************
- Sass Variables
-
- Colors, fonts, spacing and radii are CSS custom properties in `_theme.scss`
- (use `var(--...)`), so a client can be re-themed in one place. Only values
- that CSS variables cannot express (media query breakpoints) live here.
-******************************************************************************/
-
-// Breakpoints (Mobile-First, Used With The `bp()` Mixin)
-
 $breakpoints: (
     sm: 480px,
     md: 768px,
     lg: 1024px,
     xl: 1280px
-);
+)

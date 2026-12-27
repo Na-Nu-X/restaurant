@@ -1,9 +1,8 @@
 import { environment } from "../../environments/environment"
 
-// Back-End Base URL Without The Trailing Slash
-export const API_BASE_URL:string = environment.apiBaseUrl.replace(/\/+$/, "")
+export const API_BASE_URL:string = environment.apiBaseUrl.replace(/\/+$/, "") // Gets The API Base URL
 
-// Builds The Full URL Of A Back-End API Endpoint (e.g. apiUrl("dishes/") -> "http://127.0.0.1:8001/api/dishes/")
+// Function For Build The API URL
 export function apiUrl(path:string):string {
-  return `${API_BASE_URL}/api/${path.replace(/^\/+/, "")}`
+    return `${API_BASE_URL}/api/${path.replace(/^\/+/, "")}`
 }

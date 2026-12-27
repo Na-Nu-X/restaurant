@@ -10,57 +10,62 @@ import { Toast } from "../shared/toast/toast.service"
 import { Cart } from "../services/cart"
 
 @Component({
-  selector: "app-home",
-  imports: [
-    Banner,
-    DailyMenu,
-    Catalog,
-    ContactSection
-  ],
-  templateUrl: "./home.html",
-  styleUrl: "./home.scss"
+    selector: "app-home",
+
+    imports: [
+        Banner,
+        DailyMenu,
+        Catalog,
+        ContactSection
+    ],
+
+    templateUrl: "./home.html",
+    styleUrl: "./home.scss"
 })
 export class Home { 
-  readonly sections = SECTIONS
-  private toast:Toast = inject(Toast)
-  private router:Router = inject(Router)
-  private cartService:Cart = inject(Cart)
-  cancel_order_code:string|null = null // Stores The Tracking Code Of Order To Cancel
+    // Gets The Sections
+    readonly sections:{
+        readonly menu:"menu",
+        readonly dailyMenu:"denne-menu",
+        readonly contact:"kontakt"
+    } = SECTIONS
 
-  constructor(private route:ActivatedRoute, private orderService:Order) {
-    const section_scroll:SectionScroll = inject(SectionScroll)
+    private toast:Toast = inject(Toast) // Gets The Toast
+    private router:Router = inject(Router) // Gets The Router
+    private cartService:Cart = inject(Cart) // Gets The Cart Service
 
-    // Scrolls To The Requested Section When Arriving From Another Page (e.g. "/#menu")
-    afterNextRender(() => section_scroll.scrollToFragment(this.route.snapshot.fragment))
-  }
+    cancel_order_code:string|null = null // Stores The Cancel Order Code
 
-  // Method Which Executes In Beginning
-  ngOnInit() {
-    this.cancel_order_code = this.route.snapshot.queryParamMap.get("cancel_order_code") // Gets The Cancel Order Tracking Code
-    
-    if(this.cancel_order_code) {
-      // Removes The Code From The URL, So A Reload Does Not Repeat This
-      this.router.navigate([], { queryParams: { cancel_order_code: null }, queryParamsHandling: "merge", replaceUrl: true })
-
-      // Cancels The Unpaid Order (The Customer Left Stripe Checkout)
-      this.orderService.cancelOrder(this.cancel_order_code).subscribe({
-        next:(response) => {
-          if(response && response.success) {
-            this.toast.show("Platba bola zrušená. Váš košík sme ponechali, objednávku môžete dokončiť kedykoľvek.", {
-              duration: 8000,
-              action: { label: "Otvoriť košík", run: () => this.cartService.openCart() }
-            })
-          } 
-          
-          else {
-            console.error(response.message) // Shows The Error Message
-          }
-        },
-
-        error:(error) => {
-          console.error(error) // Shows The Error
-        }
-      })
+    constructor(private route:ActivatedRoute, private orderService:Order) {
+        const section_scroll:SectionScroll = inject(SectionScroll) // Gets The Section Scroll
+        afterNextRender(() => section_scroll.scrollToFragment(this.route.snapshot.fragment)) // Scrolls To The Requested Section When Arriving From Another Page
     }
-  }
+
+    // Method Which Executes In Beginning
+    ngOnInit() {
+        this.cancel_order_code = this.route.snapshot.queryParamMap.get("cancel_order_code") // Gets The Cancel Order Code
+        
+        if(this.cancel_order_code) {
+            this.router.navigate([], { queryParams: { cancel_order_code: null }, queryParamsHandling: "merge", replaceUrl: true }) // Removes The Code From The URL
+
+            // Cancels The Unpaid Order
+            this.orderService.cancelOrder(this.cancel_order_code).subscribe({
+                next:(response:{
+                    success:string,
+                    message:string
+                }) => {
+                    if(response && response.success) {
+                        this.toast.show("Platba bola zrušená. Váš košík sme ponechali, objednávku môžete dokončiť kedykoľvek.", {
+                            duration: 8000,
+                            action: { label: "Otvoriť košík", run: () => this.cartService.openCart() }
+                        })
+                    }
+                },
+
+                error:() => {
+                    //
+                }
+            })
+        }
+    }
 }

@@ -1,70 +1,48 @@
-import { APP_BASE_HREF } from '@angular/common';
+import { APP_BASE_HREF } from "@angular/common"
 
 import {
-  AngularNodeAppEngine,
-  createNodeRequestHandler,
-  isMainModule,
-  writeResponseToNodeResponse,
-} from '@angular/ssr/node';
-import express from 'express';
-import { join } from 'node:path';
+    AngularNodeAppEngine,
+    createNodeRequestHandler,
+    isMainModule,
+    writeResponseToNodeResponse,
+} from "@angular/ssr/node"
 
-const browserDistFolder = join(import.meta.dirname, '../browser');
+import express from "express"
+import { join } from "node:path"
 
-const app = express();
-const angularApp = new AngularNodeAppEngine();
+const browserDistFolder:string = join(import.meta.dirname, "../browser")
 
-/**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
- */
+const app = express()
+const angularApp:AngularNodeAppEngine = new AngularNodeAppEngine()
 
-/**
- * Serve static files from /browser
- */
+// Serves Static Files From /browser
 app.use(
-  express.static(browserDistFolder, {
-    maxAge: '1y',
-    index: false,
-    redirect: false,
-  }),
-);
+    express.static(browserDistFolder, {
+        maxAge: "1y",
+        index: false,
+        redirect: false
+    }),
+)
 
-/**
- * Handle all other requests by rendering the Angular application.
- */
+// Handles All Other Requests By Rendering The Angular Application
 app.use((req, res, next) => {
-  angularApp
-    .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
-    .catch(next);
-});
+    angularApp.handle(req).then((response) =>
+        response ? writeResponseToNodeResponse(response, res) : next()
+    ).catch(next)
+})
 
-/**
- * Start the server if this module is the main entry point, or it is ran via PM2.
- * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
- */
-if (isMainModule(import.meta.url) || process.env['pm_id']) {
-  const port = process.env['PORT'] || 4000;
-  app.listen(port, (error) => {
-    if (error) {
-      throw error;
-    }
+// Starts The Server If This Module Is The Main Entry Point, Or It Is Ran Via PM2
+if(isMainModule(import.meta.url) || process.env["pm_id"]) {
+    const port:string|4000 = process.env["PORT"] || 4000 // Gets The Port
+    
+    app.listen(port, (error:Error|undefined) => {
+        if(error) {
+            throw error
+        }
 
-    console.log(`Node Express server listening on http://localhost:${port}`);
-  });
+        console.log(`Node Express server listening on http://localhost:${port}`)
+    })
 }
 
-/**
- * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
- */
-export const reqHandler = createNodeRequestHandler(app);
+// Request Handler Used By The Angular CLI (For dev-server And During Build) Or Firebase Cloud Functions
+export const reqHandler = createNodeRequestHandler(app)

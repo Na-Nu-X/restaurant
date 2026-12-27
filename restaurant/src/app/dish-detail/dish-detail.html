@@ -55,6 +55,7 @@
                         <fieldset class="options" [id]="groupId(group)" [class.is-missing]="isMissing(group)">
                             <legend class="options__legend">
                                 <span class="options__title">{{ group.title }}</span>
+
                                 <span class="badge" [class.badge--primary]="group.is_required && !isMissing(group)" [class.badge--danger]="isMissing(group)">
                                     {{ groupHint(group) }}
                                 </span>
@@ -73,9 +74,11 @@
                                         [checked]="isSelected(group, item)"
                                         (click)="toggle(group, item)"
                                     >
+
                                     <span class="option__control" [class.option__control--round]="!group.is_multiple_choice" aria-hidden="true">
                                         <i class="fa-solid fa-check"></i>
                                     </span>
+
                                     <span class="option__title">{{ item.title }}</span>
 
                                     @if(item.extra_price > 0) {
@@ -90,11 +93,25 @@
 
             <footer class="sheet__footer">
                 <div class="stepper" role="group" aria-label="Množstvo">
-                    <button type="button" class="stepper__button" aria-label="Menej" [disabled]="quantity() <= 1" (click)="changeQuantity(-1)">
+                    <button 
+                        type="button" 
+                        class="stepper__button" 
+                        aria-label="Menej" 
+                        [disabled]="quantity() <= 1" 
+                        (click)="changeQuantity(-1)"
+                    >
                         <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
+
                     <output class="stepper__value" aria-live="polite">{{ quantity() }}</output>
-                    <button type="button" class="stepper__button" aria-label="Viac" [disabled]="quantity() >= max_quantity" (click)="changeQuantity(1)">
+
+                    <button 
+                        type="button" 
+                        class="stepper__button" 
+                        aria-label="Viac" 
+                        [disabled]="quantity() >= max_quantity" 
+                        (click)="changeQuantity(1)"
+                    >
                         <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                 </div>

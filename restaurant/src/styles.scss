@@ -1,10 +1,6 @@
 @use "./partials/theme";
 @use "./partials/mixins" as *;
 
-/******************************************************************************
- Reset & Base
-******************************************************************************/
-
 *,
 *::before,
 *::after {
@@ -16,10 +12,8 @@
 html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    scroll-padding-top: calc(var(--header-height) + var(--space-4)); // Anchored Sections Are Not Hidden Under The Fixed Header
+    scroll-padding-top: calc(var(--header-height) + var(--space-4));
 }
-
-// Set By The Mobile Menu While It Is Open
 
 html.is-scroll-locked {
     overflow: hidden;
@@ -113,10 +107,6 @@ dialog::backdrop {
     }
 }
 
-/******************************************************************************
- Layout Utilities
-******************************************************************************/
-
 .container {
     @include container;
 }
@@ -167,14 +157,6 @@ dialog::backdrop {
     border: 0;
 }
 
-/******************************************************************************
- Buttons
-
- <button class="btn btn--primary">Objednať</button>
- Variants: --primary, --secondary, --soft, --ghost
- Sizes: --sm, --lg   Modifiers: --block (full width)
-******************************************************************************/
-
 .btn {
     @include button_base;
 }
@@ -215,16 +197,6 @@ dialog::backdrop {
     @include icon_button;
 }
 
-/******************************************************************************
- Form Fields
-
- <label class="field">
-     <span class="field__label">Meno</span>
-     <input class="input" ...>
-     <span class="field__error">Povinné pole</span>
- </label>
-******************************************************************************/
-
 .field {
     display: flex;
     flex-direction: column;
@@ -256,12 +228,6 @@ textarea.input {
     resize: vertical;
 }
 
-/******************************************************************************
- Chips (Filters, Tags)
-
- <button class="chip" [class.is-active]="...">Pizza</button>
-******************************************************************************/
-
 .chip {
     @include button_base;
     min-height: 40px;
@@ -283,12 +249,6 @@ textarea.input {
         border-color: var(--color-text);
     }
 }
-
-/******************************************************************************
- Badges (Status, Labels)
-
- <span class="badge badge--success">Otvorené</span>
-******************************************************************************/
 
 .badge {
     display: inline-flex;
@@ -329,18 +289,12 @@ textarea.input {
     color: var(--color-danger);
 }
 
-// Status Dot Inside A Badge (e.g. "Otvorené")
-
 .badge__dot {
     width: 0.5em;
     height: 0.5em;
     border-radius: 50%;
     background-color: currentColor;
 }
-
-/******************************************************************************
- Card
-******************************************************************************/
 
 .card {
     background-color: var(--color-surface);

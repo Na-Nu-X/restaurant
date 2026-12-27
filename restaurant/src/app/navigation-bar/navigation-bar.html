@@ -1,9 +1,16 @@
 <header class="header" [class.is-scrolled]="is_scrolled()" [class.is-menu-open]="is_menu_open()">
     <div class="header__inner">
-        <a class="logo" routerLink="/" [attr.aria-label]="brand.name + ' – úvod'" (click)="onLogoClick()">
+        <a 
+            class="logo" 
+            routerLink="/" 
+            [attr.aria-label]="brand.name + ' – úvod'" 
+            (click)="onLogoClick()"
+        >
             @if(brand.logo) {
                 <img class="logo__image" [src]="brand.logo.src" [alt]="brand.logo.alt">
-            } @else {
+            } 
+            
+            @else {
                 <span class="logo__name">{{ brand.name }}</span>
             }
         </a>
@@ -49,7 +56,6 @@
     </div>
 </header>
 
-<!-- Mobile Menu (Below The Header, Hidden From 768px Up) -->
 <div class="mobile-menu__backdrop" [class.is-open]="is_menu_open()" (click)="closeMenu()" aria-hidden="true"></div>
 
 <div

@@ -10,18 +10,18 @@ import { BrandTitleStrategy } from "./shared/brand-title-strategy"
 
 registerLocaleData(localeSk, "sk-SK")
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZonelessChangeDetection(),
-    provideRouter(routes), 
-    { provide: TitleStrategy, useClass: BrandTitleStrategy }, // "Page | Restaurant Name"
-    provideClientHydration(withNoHttpTransferCache()), // Prerendered Pages Contain Build-Time API Data, So The Browser Always Fetches Fresh Data (Status, Dishes, Daily Menu)
-    provideHttpClient(withInterceptorsFromDi()),
+export const appConfig:ApplicationConfig = {
+    providers: [
+        provideZonelessChangeDetection(),
+        provideRouter(routes), 
+        { provide: TitleStrategy, useClass: BrandTitleStrategy },
+        provideClientHydration(withNoHttpTransferCache()),
+        provideHttpClient(withInterceptorsFromDi()),
 
-    {
-      provide: HTTP_INTERCEPTORS,
-      useClass: LoadingInterceptor,
-      multi: true
-    }
-  ]
+        {
+            provide: HTTP_INTERCEPTORS,
+            useClass: LoadingInterceptor,
+            multi: true
+        }
+    ]
 }

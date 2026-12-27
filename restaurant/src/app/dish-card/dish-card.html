@@ -2,7 +2,9 @@
     <div class="dish__media">
         @if(dish().image) {
             <img class="dish__image" [src]="dish().image" [alt]="dish().title" loading="lazy" decoding="async" width="400" height="300">
-        } @else {
+        } 
+        
+        @else {
             <div class="dish__image dish__image--empty" aria-hidden="true"><i class="fa-solid fa-utensils"></i></div>
         }
 
@@ -19,7 +21,6 @@
 
     <div class="dish__body">
         <h3 class="dish__title">
-            <!-- The Whole Card Is Clickable; This Button Makes It Reachable With The Keyboard -->
             <button type="button" class="dish__open" (click)="$event.stopPropagation(); opened.emit(dish())">{{ dish().title }}</button>
         </h3>
 

@@ -7,7 +7,6 @@
     overflow: hidden;
     isolation: isolate;
 
-    // Warm Glow Behind The Photo
     &::before {
         content: "";
         position: absolute;
@@ -37,10 +36,6 @@
         gap: var(--space-16);
     }
 }
-
-/******************************************************************************
- Text Column
-******************************************************************************/
 
 .hero__content {
     display: flex;
@@ -74,7 +69,7 @@
     margin-top: var(--space-2);
 
     .btn {
-        flex: 1 1 auto; // Full-Width Buttons On Small Phones
+        flex: 1 1 auto;
 
         @include bp(sm) {
             flex: 0 0 auto;
@@ -108,10 +103,6 @@
         color: var(--color-primary);
     }
 }
-
-/******************************************************************************
- Photo Column
-******************************************************************************/
 
 .hero__media {
     position: relative;

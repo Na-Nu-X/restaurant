@@ -8,10 +8,6 @@
     margin-bottom: var(--space-6);
 }
 
-/******************************************************************************
- Toolbar (Sticky Below The Fixed Header)
-******************************************************************************/
-
 .menu__toolbar {
     position: sticky;
     top: var(--header-height);
@@ -25,7 +21,6 @@
     border-bottom: 1px solid var(--color-border);
     z-index: var(--z-sticky);
 
-    // Desktop: Scrolls With The Page (The Wrapped Chips Would Take Too Much Space When Sticky)
     @include bp(md) {
         position: static;
         gap: var(--space-4);
@@ -60,11 +55,6 @@
     }
 }
 
-/******************************************************************************
- Grid
- Phones: One Column Of Horizontal Cards. 768px+: Grid Of Vertical Cards.
-******************************************************************************/
-
 .menu__grid {
     display: grid;
     gap: var(--space-3);
@@ -75,10 +65,6 @@
         gap: var(--space-6);
     }
 }
-
-/******************************************************************************
- Empty / Error State
-******************************************************************************/
 
 .menu__state {
     display: flex;
@@ -113,10 +99,6 @@
     font-size: 1.75rem;
     border-radius: 50%;
 }
-
-/******************************************************************************
- Loading Placeholders
-******************************************************************************/
 
 .skeleton-card {
     display: grid;

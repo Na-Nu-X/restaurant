@@ -17,20 +17,26 @@ export interface StatusResponse {
     providedIn: "root"
 })
 export class Status {
-    private http:HttpClient = inject(HttpClient)
-    private api_url:string = apiUrl("get-status/") // Connection To The Back-End API
+    private http:HttpClient = inject(HttpClient) // Gets The HTTP Client
+    private api_url:string = apiUrl("get-status/") // Gets The API URL
 
-    // Restaurant Status, Fetched Once And Shared By All Components (Header, Hero, Cart)
+    // Gets The Status
     readonly status$:Observable<StatusResponse> = this.http.get<StatusResponse>(this.api_url).pipe(
-        catchError((error) => {
-            console.error(error) // Shows The Error
-            return of<StatusResponse>({ success: false, message: "Stav podniku sa nepodarilo načítať." })
+        catchError(() => {
+            return of<StatusResponse>({ 
+                success: false, 
+                message: "Stav podniku sa nepodarilo načítať." 
+            })
         }),
-        shareReplay({ bufferSize: 1, refCount: false })
+
+        shareReplay({ 
+            bufferSize: 1, 
+            refCount: false 
+        })
     )
 
     // Method For Get The Restaurant Status
     getStatus():Observable<StatusResponse> {
-        return this.status$ // Returns The Shared Data
+        return this.status$ // Returns The Status
     }
 }

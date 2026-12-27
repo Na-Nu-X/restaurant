@@ -9,7 +9,6 @@ export const routes:Routes = [
         component: Home
     },
 
-    // Thank-You Pages (The Back-End Redirects Here: Stripe → "success", Cash On Delivery → "success-order")
     { 
         path: "success", 
         component: OrderConfirmation,

@@ -10,14 +10,12 @@
 
             @case("ready") {
                 @if(order(); as o) {
-                    <!-- Header -->
                     <header class="track__header">
                         <p class="eyebrow">Sledovanie objednávky</p>
                         <h1 class="track__code">#{{ o.tracking_code }}</h1>
                         <p class="track__meta">Vytvorená {{ created() }}</p>
                     </header>
 
-                    <!-- Status + Progress -->
                     <section class="card status" [class]="'card status status--' + copy()?.tone" aria-live="polite">
                         <h2 class="status__title">{{ copy()?.title }}</h2>
                         <p class="status__text">{{ copy()?.text }}</p>
@@ -29,6 +27,7 @@
                                         <span class="progress__dot" aria-hidden="true">
                                             @if(i < step() || step() === steps.length - 1) { <i class="fa-solid fa-check"></i> } @else { <i [class]="item.icon"></i> }
                                         </span>
+
                                         <span class="progress__label">
                                             {{ i === 0 && o.status === "PENDING" ? "Čaká na platbu" : item.label }}
                                         </span>
@@ -43,7 +42,6 @@
                     </section>
 
                     <div class="track__grid">
-                        <!-- Items -->
                         <section class="card panel" aria-labelledby="items-title">
                             <h2 id="items-title" class="panel__title">Vaša objednávka</h2>
 
@@ -57,12 +55,15 @@
                                         @if(item.image) {
                                             <img class="item__image" [src]="item.image" alt="" width="56" height="56" loading="lazy">
                                         }
+
                                         <div class="item__info">
                                             <p class="item__title">{{ item.quantity }}× {{ item.title }}</p>
+
                                             @if(item.modifiers.length > 0) {
                                                 <p class="item__options">{{ item.modifiers.join(", ") }}</p>
                                             }
                                         </div>
+
                                         <span class="item__price">{{ item.unit_price * item.quantity | price }}</span>
                                     </li>
                                 }
@@ -73,11 +74,11 @@
                                     <div><dt>Jedlo</dt><dd>{{ o.price | price }}</dd></div>
                                     <div><dt>Prepitné</dt><dd>{{ o.tip | price }}</dd></div>
                                 }
+
                                 <div class="totals__total" [class.is-cancelled]="o.status === 'CANCELLED'"><dt>Spolu</dt><dd>{{ o.total_price | price }}</dd></div>
                             </dl>
                         </section>
 
-                        <!-- Delivery -->
                         <section class="card panel" aria-labelledby="delivery-title">
                             <h2 id="delivery-title" class="panel__title">Doručenie</h2>
 
@@ -85,16 +86,21 @@
                                 <li><i class="fa-regular fa-user" aria-hidden="true"></i><span>{{ o.first_name }} {{ o.last_name }}</span></li>
                                 <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>{{ o.address }}, {{ o.city }}</span></li>
                                 <li><i class="fa-solid fa-phone" aria-hidden="true"></i><span>{{ o.phone_number }}</span></li>
+
                                 @if(o.message) {
                                     <li><i class="fa-regular fa-message" aria-hidden="true"></i><span>{{ o.message }}</span></li>
                                 }
+
                                 <li>
                                     <i class="fa-regular" [class.fa-credit-card]="!o.cash_on_delivery" [class.fa-money-bill-1]="o.cash_on_delivery" aria-hidden="true"></i>
+
                                     <span>
                                         @if(o.cash_on_delivery) {
                                             Na dobierku
                                             @if(o.status !== "COMPLETED" && o.status !== "CANCELLED") { – pripravte si <strong>{{ o.total_price | price }}</strong> }
-                                        } @else {
+                                        } 
+                                        
+                                        @else {
                                             Kartou online
                                         }
                                     </span>
@@ -107,7 +113,6 @@
                         </section>
                     </div>
 
-                    <!-- Rating -->
                     @if(o.status === "COMPLETED" && rateable().length > 0) {
                         <section class="card panel rating" aria-labelledby="rating-title">
                             <h2 id="rating-title" class="panel__title">Ako vám chutilo?</h2>
@@ -147,7 +152,6 @@
             }
 
             @default {
-                <!-- Not Found / Error -->
                 <div class="card track__missing">
                     <span class="track__missing-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
 
@@ -155,7 +159,9 @@
                         <h1>Objednávku sa nepodarilo načítať</h1>
                         <p>Skontrolujte pripojenie a skúste to znova.</p>
                         <button type="button" class="btn btn--primary" (click)="load()">Skúsiť znova</button>
-                    } @else {
+                    } 
+                    
+                    @else {
                         <h1>Objednávku sme nenašli</h1>
                         <p>Skontrolujte kód objednávky. Nájdete ho na potvrdzovacej stránke po objednaní.</p>
 

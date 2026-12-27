@@ -10,146 +10,148 @@ import { Toast } from "../shared/toast/toast.service"
 
 import type { CartItem, ModifierItem } from "../services/cart"
 import type { FilterGroup } from "../services/dish"
+import type { Signal, WritableSignal } from "@angular/core"
 
-type LoadState = "loading" | "ready" | "error"
+type LoadState = "loading"|"ready"|"error"
 
-// Lower-Case Text Without Diacritics, So "kuraci" Finds "Kurací"
+// Function For Normalize The Text
 function normalize(text:string):string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
+    return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
 }
 
-// Slovak Plural Of "Jedlo" (1 Jedlo, 2–4 Jedlá, 0 / 5+ Jedál)
+// Function For Get The Dish Count Label
 export function dishCountLabel(count:number):string {
-  if(count === 1) return "1 jedlo"
-  if(count >= 2 && count <= 4) return `${count} jedlá`
-  return `${count} jedál`
+    if(count === 1) return "1 jedlo"
+    if(count >= 2 && count <= 4) return `${count} jedlá`
+    return `${count} jedál`
 }
 
-// Menu Section: Search, Category Chips, Dish Grid And The Dish Detail Panel
 @Component({
-  selector: "app-catalog",
-  imports: [Filters, SearchBar, DishCard, DishDetail],
-  templateUrl: "./catalog.html",
-  styleUrl: "./catalog.scss",
+    selector: "app-catalog",
+    imports: [Filters, SearchBar, DishCard, DishDetail],
+    templateUrl: "./catalog.html",
+    styleUrl: "./catalog.scss",
 })
 export class Catalog implements OnInit {
-  private dishService:Dish = inject(Dish)
-  private cartService:Cart = inject(Cart)
-  private toast:Toast = inject(Toast)
-  private added_timer?:ReturnType<typeof setTimeout>
+    private dishService:Dish = inject(Dish) // Gets The Dish Service
+    private cartService:Cart = inject(Cart) // Gets The Cart Service
+    private toast:Toast = inject(Toast) // Gets The Toast
+    private added_timer?:ReturnType<typeof setTimeout> // Gets The Added Timer
 
-  readonly state = signal<LoadState>("loading")
-  readonly dishes = signal<CartItem[]>([]) // All Dishes From The Back-End
-  readonly groups = signal<FilterGroup[]>([]) // Filter Groups With Their Categories
+    readonly state:WritableSignal<LoadState> = signal<LoadState>("loading") // Gets The State
+    readonly dishes:WritableSignal<CartItem[]> = signal<CartItem[]>([]) // Gets The Dishes
+    readonly groups:WritableSignal<FilterGroup[]> = signal<FilterGroup[]>([]) // Gets The Groups
 
-  readonly query = signal<string>("") // Search Text
-  readonly category = signal<number|null>(null) // Selected Category (null = Everything)
+    readonly query:WritableSignal<string> = signal<string>("") // Gets The Query
+    readonly category:WritableSignal<number|null> = signal<number|null>(null) // Gets The Category
 
-  readonly selected_dish = signal<CartItem|null>(null) // Dish Shown In The Detail Panel
-  readonly just_added_id = signal<number|null>(null) // Card Whose "+" Shows A Check Mark
+    readonly selected_dish:WritableSignal<CartItem|null> = signal<CartItem|null>(null) // Gets The Selected Dish
+    readonly just_added_id:WritableSignal<number|null> = signal<number|null>(null) // Gets The Just Added ID
 
-  readonly skeletons:number[] = [1, 2, 3, 4, 5, 6]
+    readonly skeletons:number[] = [1, 2, 3, 4, 5, 6] // Gets The Skeletons
 
-  // Dishes Matching Both The Search Text And The Selected Category
-  readonly filtered = computed<CartItem[]>(() => {
-    const query:string = normalize(this.query())
-    const category:number|null = this.category()
+    // Gets The Filtered Items
+    readonly filtered:Signal<CartItem[]> = computed<CartItem[]>(() => {
+        const query:string = normalize(this.query()) // Gets The Query
+        const category:number|null = this.category() // Gets The Category
 
-    return this.dishes().filter(dish =>
-      (category === null || dish.category_id === category) &&
-      (!query || normalize(`${dish.title} ${dish.description}`).includes(query))
-    )
-  })
-
-  readonly has_active_filters = computed<boolean>(() => this.query().trim() !== "" || this.category() !== null)
-  readonly result_label = computed<string>(() => dishCountLabel(this.filtered().length))
-
-  // Method Which Executes In Beginning
-  ngOnInit():void {
-    this.loadCategories()
-    this.loadDishes()
-  }
-
-  // Method For Load The Filter Groups (The Menu Works Without Them)
-  private loadCategories():void {
-    this.dishService.getCategories().subscribe({
-      next:(response) => {
-        if(response?.success) this.groups.set(response.filter_groups)
-        else console.error(response.message)
-      },
-
-      error:(error) => console.error(error)
+        return this.dishes().filter((one_dish:CartItem) =>
+            (category === null || one_dish.category_id === category) &&
+            (!query || normalize(`${one_dish.title} ${one_dish.description}`).includes(query))
+        )
     })
-  }
 
-  // Method For Load The Dishes
-  loadDishes():void {
-    this.state.set("loading")
+    readonly has_active_filters:Signal<boolean> = computed<boolean>(() => this.query().trim() !== "" || this.category() !== null) // Checks If It Has Active Filters
+    readonly result_label:Signal<string> = computed<string>(() => dishCountLabel(this.filtered().length)) // Gets The Result Label
 
-    this.dishService.getDishes().subscribe({
-      next:(response) => {
-        if(response?.success) {
-          this.dishes.set(response.dishes)
-          this.state.set("ready")
-        }
-
-        else {
-          console.error(response.message)
-          this.state.set("error")
-        }
-      },
-
-      error:(error) => {
-        console.error(error)
-        this.state.set("error")
-      }
-    })
-  }
-
-  // Method For Reset The Search And The Category
-  resetFilters():void {
-    this.query.set("")
-    this.category.set(null)
-  }
-
-  // Method For Open The Dish Detail Panel
-  open(dish:CartItem):void {
-    this.selected_dish.set(dish)
-  }
-
-  // Method For Close The Dish Detail Panel
-  closeDetail():void {
-    this.selected_dish.set(null)
-  }
-
-  // "+" On A Card: Dishes With Options Open The Panel, Others Go Straight To The Cart
-  quickAdd(dish:CartItem):void {
-    if((dish.modifier_groups?.length ?? 0) > 0) {
-      this.open(dish)
-      return
+    // Method Which Executes In Beginning
+    ngOnInit():void {
+        this.loadCategories()
+        this.loadDishes()
     }
 
-    this.addToCart(dish, [], 1)
-  }
+    // Method For Load The Categories
+    private loadCategories():void {
+        this.dishService.getCategories().subscribe({
+            next:(response:{
+                success:string,
+                message:string,
+                filter_groups:FilterGroup[]
+            }) => {
+                if(response?.success) this.groups.set(response.filter_groups) // Sets The Groups
+                else console.error(response.message)
+            },
 
-  // Confirmed In The Detail Panel
-  onConfirm(selection:DishSelection):void {
-    this.addToCart(selection.dish, selection.modifiers, selection.quantity)
-    this.closeDetail()
-  }
+            error:(error:any) => console.error(error)
+        })
+    }
 
-  // Method For Add To Cart With Visual Feedback
-  private addToCart(dish:CartItem, modifiers:ModifierItem[], quantity:number):void {
-    this.cartService.addToCart(dish, modifiers, quantity)
+    // Method For Load The Dishes
+    loadDishes():void {
+        this.state.set("loading") // Sets The State
 
-    // Shows A Check Mark On The Card For A Moment
-    clearTimeout(this.added_timer)
-    this.just_added_id.set(dish.id)
-    this.added_timer = setTimeout(() => this.just_added_id.set(null), 1400)
+        this.dishService.getDishes().subscribe({
+            next:(response) => {
+                if(response?.success) {
+                    this.dishes.set(response.dishes) // Sets The Dishes
+                    this.state.set("ready") // Sets The State
+                }
 
-    this.toast.success(`${quantity > 1 ? quantity + "× " : ""}${dish.title} je v košíku`, {
-      label: "Zobraziť košík",
-      run: () => this.cartService.openCart()
-    })
-  }
+                else {
+                    console.error(response.message)
+                    this.state.set("error") // Sets The State
+                }
+            },
+
+            error:() => {
+                this.state.set("error") // Sets The State
+            }
+        })
+    }
+
+    // Method For Reset The Filters
+    resetFilters():void {
+        this.query.set("") // Removes The Query
+        this.category.set(null) // Removes The Category
+    }
+
+    // Method For Open The Dish Detail Panel
+    open(dish:CartItem):void {
+        this.selected_dish.set(dish) // Sets The Selected Dish
+    }
+
+    // Method For Close The Dish Detail Panel
+    closeDetail():void {
+        this.selected_dish.set(null) // Removes The Selected Dish
+    }
+
+    // Method For Quick Add
+    quickAdd(dish:CartItem):void {
+        if((dish.modifier_groups?.length ?? 0) > 0) {
+            this.open(dish) // Opens The Dish Detail Panel
+            return
+        }
+
+        this.addToCart(dish, [], 1) // Adds The Dish To Cart
+    }
+
+    // On Confirm Event
+    onConfirm(selection:DishSelection):void {
+        this.addToCart(selection.dish, selection.modifiers, selection.quantity) // Adds The Dish To Cart
+        this.closeDetail() // Closes The Dish Detail Panel
+    }
+
+    // Method For Add To Cart With Visual Feedback
+    private addToCart(dish:CartItem, modifiers:ModifierItem[], quantity:number):void {
+        this.cartService.addToCart(dish, modifiers, quantity) // Adds The Dish To Cart
+
+        clearTimeout(this.added_timer) // Clears The Added Timer
+        this.just_added_id.set(dish.id) // Sets The Just Added ID
+        this.added_timer = setTimeout(() => this.just_added_id.set(null), 1400) // Sets The Added Timer
+
+        this.toast.success(`${quantity > 1 ? quantity + "× " : ""}${dish.title} je v košíku`, {
+            label: "Zobraziť košík",
+            run: () => this.cartService.openCart()
+        })
+    }
 }

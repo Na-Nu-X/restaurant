@@ -1,21 +1,21 @@
 import { Injectable, computed, signal } from "@angular/core"
 
-// Global Loading State: Counts The Pending HTTP Requests (Updated By `LoadingInterceptor`)
+import type { Signal, WritableSignal } from "@angular/core"
+
 @Injectable({
-  providedIn: "root",
+    providedIn: "root",
 })
 export class Loading {
-  private readonly pending = signal<number>(0)
+    private readonly pending:WritableSignal<number> = signal<number>(0) // Gets The Pending Requests Amount
+    readonly is_loading:Signal<boolean> = computed<boolean>(() => this.pending() > 0) // Checks If At Least One Request Is Pending
 
-  readonly is_loading = computed<boolean>(() => this.pending() > 0) // True While At Least One Request Is Pending
+    // Method For Register A Started Request
+    show():void {
+        this.pending.update((count:number) => count + 1) // Updates The Pending Requests Amount
+    }
 
-  // Method For Register A Started Request
-  show():void {
-    this.pending.update(count => count + 1)
-  }
-
-  // Method For Register A Finished Request
-  hide():void {
-    this.pending.update(count => Math.max(0, count - 1))
-  }
+    // Method For Register A Finished Request
+    hide():void {
+        this.pending.update((count:number) => Math.max(0, count - 1)) // Updates The Pending Requests Amount
+    }
 }

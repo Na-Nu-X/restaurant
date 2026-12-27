@@ -1,25 +1,11 @@
-/******************************************************************************
- Theme (Design Tokens)
-
- Re-theming for a new restaurant: change the values in the "Brand" block.
- Every hover, tint and border shade is derived from them automatically.
-
- This file is imported ONCE (from `styles.scss`). Components use the tokens
- through `var(--...)`, never by importing this file.
-******************************************************************************/
-
 :root {
-    /* ---------- Brand (edit these per client) ---------- */
-
-    --brand-primary: #c2410c;      // Main action color (buttons, links, prices). Must have >= 4.5:1 contrast with white.
-    --brand-accent: #f59e0b;       // Highlights (ratings, badges). Used on dark text, not behind white text.
-    --brand-ink: #1f1a17;          // Text and dark surfaces (footer)
-    --brand-canvas: #fffbf5;       // Page background
+    --brand-primary: #c2410c;
+    --brand-accent: #f59e0b;
+    --brand-ink: #1f1a17;
+    --brand-canvas: #fffbf5;
 
     --font-heading: "Fraunces", Georgia, "Times New Roman", serif;
     --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-
-    /* ---------- Derived colors (normally no need to edit) ---------- */
 
     --color-primary: var(--brand-primary);
     --color-primary-hover: color-mix(in oklab, var(--brand-primary), black 15%);
@@ -55,8 +41,6 @@
     --color-overlay: rgb(31 26 23 / 0.55);
     --focus-ring: 0 0 0 3px color-mix(in oklab, var(--brand-primary) 35%, transparent);
 
-    /* ---------- Typography ---------- */
-
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-base: 1rem;
@@ -76,8 +60,6 @@
     --weight-semibold: 600;
     --weight-bold: 700;
 
-    /* ---------- Spacing (4px scale) ---------- */
-
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -91,14 +73,10 @@
     --space-20: 5rem;
     --space-section: clamp(3.5rem, 2rem + 6vw, 6.5rem);
 
-    /* ---------- Layout ---------- */
-
     --container-max: 1200px;
     --container-narrow: 760px;
     --gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
     --header-height: 64px;
-
-    /* ---------- Shape ---------- */
 
     --radius-sm: 6px;
     --radius-md: 12px;
@@ -106,21 +84,15 @@
     --radius-xl: 28px;
     --radius-pill: 999px;
 
-    /* ---------- Elevation (warm-tinted shadows) ---------- */
-
     --shadow-xs: 0 1px 2px rgb(31 26 23 / 0.06);
     --shadow-sm: 0 1px 3px rgb(31 26 23 / 0.08), 0 1px 2px rgb(31 26 23 / 0.04);
     --shadow-md: 0 6px 16px -4px rgb(31 26 23 / 0.12), 0 2px 4px rgb(31 26 23 / 0.04);
     --shadow-lg: 0 18px 40px -12px rgb(31 26 23 / 0.22);
 
-    /* ---------- Motion ---------- */
-
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --duration-fast: 150ms;
     --duration: 250ms;
     --duration-slow: 400ms;
-
-    /* ---------- Layers ---------- */
 
     --z-raised: 10;
     --z-sticky: 100;

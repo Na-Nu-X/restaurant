@@ -1,7 +1,5 @@
 @use "../partials/mixins" as *;
 
-// Preloader
-
 .preloader {
     @include loading;
     @include position_center($position: fixed);

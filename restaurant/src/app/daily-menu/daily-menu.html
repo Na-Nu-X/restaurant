@@ -3,6 +3,7 @@
         <header class="section__header daily__header">
             <p class="eyebrow">Obedové menu</p>
             <h2 id="daily-menu-title" class="section__title">Denné menu</h2>
+
             <p class="section__lead">
                 <i class="fa-regular fa-calendar" aria-hidden="true"></i>
                 {{ today }}
@@ -13,6 +14,7 @@
             @switch(state()) {
                 @case("loading") {
                     <div class="skeleton skeleton--soup"></div>
+
                     @for(row of [1, 2, 3]; track row) {
                         <div class="skeleton skeleton--row"></div>
                     }
@@ -41,7 +43,9 @@
                                 </li>
                             }
                         </ol>
-                    } @else {
+                    } 
+                    
+                    @else {
                         <p class="daily__empty">Hlavné jedlá pre dnešný deň zatiaľ neboli pridané.</p>
                     }
                 }

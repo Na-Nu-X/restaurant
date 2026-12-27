@@ -5,10 +5,15 @@
         <p class="section__lead">Vyberte si jedlo, prispôsobte si ho podľa chuti a objednajte online.</p>
     </header>
 
-    <!-- Search + Category Chips (Sticks Below The Header While Scrolling The Menu) -->
     <div class="menu__toolbar">
         <div class="menu__search-row">
-            <app-search-bar class="menu__search" [(value)]="query" placeholder="Hľadať jedlo, napr. pizza" label="Hľadať v menu"></app-search-bar>
+            <app-search-bar 
+                class="menu__search" 
+                [(value)]="query" 
+                placeholder="Hľadať jedlo, napr. pizza" 
+                label="Hľadať v menu"
+            >
+            </app-search-bar>
 
             @if(state() === "ready") {
                 <p class="menu__count" aria-live="polite">{{ result_label() }}</p>
@@ -26,6 +31,7 @@
                 @for(item of skeletons; track item) {
                     <div class="skeleton-card" aria-hidden="true">
                         <div class="skeleton skeleton--image"></div>
+
                         <div class="skeleton-card__body">
                             <div class="skeleton skeleton--title"></div>
                             <div class="skeleton skeleton--text"></div>
@@ -59,7 +65,9 @@
                         </li>
                     }
                 </ul>
-            } @else {
+            } 
+            
+            @else {
                 <div class="menu__state">
                     <i class="fa-solid fa-bowl-food menu__state-icon" aria-hidden="true"></i>
                     <h3>Nenašli sme žiadne jedlo</h3>
@@ -67,7 +75,9 @@
                     @if(has_active_filters()) {
                         <p>Skúste iné slovo alebo zrušte filter.</p>
                         <button type="button" class="btn btn--secondary" (click)="resetFilters()">Zrušiť filtre</button>
-                    } @else {
+                    } 
+                    
+                    @else {
                         <p>Ponuka sa práve pripravuje. Zastavte sa čoskoro.</p>
                     }
                 </div>

@@ -47,10 +47,6 @@
     text-decoration: none;
 }
 
-/******************************************************************************
- Status + Progress
-******************************************************************************/
-
 .status {
     display: flex;
     flex-direction: column;
@@ -101,7 +97,6 @@
     font-weight: var(--weight-medium);
     text-align: center;
 
-    // Connector Line To The Previous Step
     & + &::before {
         content: "";
         position: absolute;
@@ -113,7 +108,6 @@
         border-radius: var(--radius-pill);
     }
 
-    // Same Selector Shape As Above, So It Wins (Angular Adds An Attribute To Every Part)
     & + &.is-done::before,
     & + &.is-current::before {
         background-color: var(--color-primary);
@@ -161,10 +155,6 @@
     0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-primary) 35%, transparent); }
     70%, 100% { box-shadow: 0 0 0 10px transparent; }
 }
-
-/******************************************************************************
- Panels (Items, Delivery, Rating)
-******************************************************************************/
 
 .panel {
     display: flex;
@@ -272,10 +262,6 @@
     }
 }
 
-/******************************************************************************
- Rating
-******************************************************************************/
-
 .rating .btn {
     align-self: flex-start;
 }
@@ -320,10 +306,6 @@
         background-color: var(--color-accent-soft);
     }
 }
-
-/******************************************************************************
- Loading / Not Found
-******************************************************************************/
 
 .track__state {
     display: flex;
